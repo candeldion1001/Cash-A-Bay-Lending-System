@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="LendingSystem.Core/LendingSystem.Core.csproj" />
+  <Project Path="LendingSystem.Data/LendingSystem.Data.csproj" />
+  <Project Path="LendingSystem.UI/LendingSystem.UI.csproj" />
+</Solution>
