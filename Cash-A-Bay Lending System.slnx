@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="LendingSystem.Core/LendingSystem.Core.csproj" />
-  <Project Path="LendingSystem.Data/LendingSystem.Data.csproj" />
-  <Project Path="LendingSystem.UI/LendingSystem.UI.csproj" />
+  <Project Path="LendingSystem.Core/LendingSystem.Core.csproj" Id="9d1be8ad-0b8b-4960-9ad4-1448a4346395" />
+  <Project Path="LendingSystem.Data/LendingSystem.Data.csproj" Id="a7485d74-1ef5-4185-aac2-4fdf20884837" />
+  <Project Path="LendingSystem.UI/LendingSystem.UI.csproj" Id="edc65847-b38b-4601-9c8f-2d6b9075636b" />
 </Solution>
