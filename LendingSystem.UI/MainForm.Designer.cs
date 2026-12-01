@@ -9,6 +9,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Label brandCaptionLabel;
         private System.Windows.Forms.Label userLabel;
         private System.Windows.Forms.Button manageUsersButton;
+        private System.Windows.Forms.Button manageBorrowersButton;
         private System.Windows.Forms.Button signOutButton;
         private System.Windows.Forms.Label greetingLabel;
         private System.Windows.Forms.Label introLabel;
@@ -31,6 +32,7 @@ namespace LendingSystem.UI
             this.brandCaptionLabel = new System.Windows.Forms.Label();
             this.userLabel = new System.Windows.Forms.Label();
             this.manageUsersButton = new System.Windows.Forms.Button();
+            this.manageBorrowersButton = new System.Windows.Forms.Button();
             this.signOutButton = new System.Windows.Forms.Button();
             this.greetingLabel = new System.Windows.Forms.Label();
             this.introLabel = new System.Windows.Forms.Label();
@@ -47,6 +49,7 @@ namespace LendingSystem.UI
             this.sidebarPanel.Controls.Add(this.brandCaptionLabel);
             this.sidebarPanel.Controls.Add(this.userLabel);
             this.sidebarPanel.Controls.Add(this.manageUsersButton);
+            this.sidebarPanel.Controls.Add(this.manageBorrowersButton);
             this.sidebarPanel.Controls.Add(this.signOutButton);
             this.sidebarPanel.Dock = System.Windows.Forms.DockStyle.Left;
             this.sidebarPanel.Location = new System.Drawing.Point(0, 0);
@@ -102,6 +105,19 @@ namespace LendingSystem.UI
             this.manageUsersButton.Text = "User management";
             this.manageUsersButton.UseVisualStyleBackColor = false;
             this.manageUsersButton.Click += new System.EventHandler(this.ManageUsersButton_Click);
+            // manageBorrowersButton
+            this.manageBorrowersButton.BackColor = System.Drawing.Color.FromArgb(20, 132, 113);
+            this.manageBorrowersButton.FlatAppearance.BorderSize = 0;
+            this.manageBorrowersButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.manageBorrowersButton.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.manageBorrowersButton.ForeColor = System.Drawing.Color.White;
+            this.manageBorrowersButton.Location = new System.Drawing.Point(15, 262);
+            this.manageBorrowersButton.Name = "manageBorrowersButton";
+            this.manageBorrowersButton.Size = new System.Drawing.Size(190, 44);
+            this.manageBorrowersButton.TabIndex = 4;
+            this.manageBorrowersButton.Text = "Customers";
+            this.manageBorrowersButton.UseVisualStyleBackColor = false;
+            this.manageBorrowersButton.Click += new System.EventHandler(this.ManageBorrowersButton_Click);
             // signOutButton
             this.signOutButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.signOutButton.BackColor = System.Drawing.Color.White;

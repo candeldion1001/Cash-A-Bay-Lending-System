@@ -38,6 +38,23 @@ namespace LendingSystem.UI
 
         private void SearchBox_TextChanged(object sender, EventArgs e) { LoadUsers(); }
 
+        private void AddStaffButton_Click(object sender, EventArgs e)
+        {
+            using (var editor = new UserEditorForm(null, false))
+            {
+                if (editor.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    users.CreateStaffUser(editor.Username, editor.DisplayName, editor.Role, editor.Password);
+                    LoadUsers();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, ex.Message, "Could not create staff account", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
         private void Grid_SelectionChanged(object sender, EventArgs e) { UpdateStatusButton(); }
 
         private void UpdateStatusButton()
@@ -50,7 +67,8 @@ namespace LendingSystem.UI
         private void Toolbar_Resize(object sender, EventArgs e)
         {
             deleteUserButton.Left = toolbarPanel.ClientSize.Width - 110;
-            statusUserButton.Left = toolbarPanel.ClientSize.Width - 224;
+            statusUserButton.Left = toolbarPanel.ClientSize.Width - 236;
+            addStaffButton.Left = toolbarPanel.ClientSize.Width - 360;
         }
 
         private void StatusUserButton_Click(object sender, EventArgs e)
