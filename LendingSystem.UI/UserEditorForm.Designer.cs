@@ -12,6 +12,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.ComboBox roleBox;
         private System.Windows.Forms.Label passwordCaptionLabel;
         private System.Windows.Forms.TextBox passwordBox;
+        private System.Windows.Forms.CheckBox showPasswordCheckBox;
         private System.Windows.Forms.Label confirmCaptionLabel;
         private System.Windows.Forms.TextBox confirmBox;
         private System.Windows.Forms.CheckBox activeBox;
@@ -36,6 +37,7 @@ namespace LendingSystem.UI
             this.roleBox = new System.Windows.Forms.ComboBox();
             this.passwordCaptionLabel = new System.Windows.Forms.Label();
             this.passwordBox = new System.Windows.Forms.TextBox();
+            this.showPasswordCheckBox = new System.Windows.Forms.CheckBox();
             this.confirmCaptionLabel = new System.Windows.Forms.Label();
             this.confirmBox = new System.Windows.Forms.TextBox();
             this.activeBox = new System.Windows.Forms.CheckBox();
@@ -122,19 +124,30 @@ namespace LendingSystem.UI
             this.confirmCaptionLabel.AutoSize = true;
             this.confirmCaptionLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.confirmCaptionLabel.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);
-            this.confirmCaptionLabel.Location = new System.Drawing.Point(30, 342);
+            this.confirmCaptionLabel.Location = new System.Drawing.Point(30, 360);
             this.confirmCaptionLabel.Name = "confirmCaptionLabel";
             this.confirmCaptionLabel.Size = new System.Drawing.Size(120, 15);
-            this.confirmCaptionLabel.TabIndex = 9;
+            this.confirmCaptionLabel.TabIndex = 10;
             this.confirmCaptionLabel.Text = "CONFIRM PASSWORD";
             // confirmBox
             this.confirmBox.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.confirmBox.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.confirmBox.Location = new System.Drawing.Point(28, 365);
+            this.confirmBox.Location = new System.Drawing.Point(28, 383);
             this.confirmBox.Name = "confirmBox";
             this.confirmBox.Size = new System.Drawing.Size(410, 25);
-            this.confirmBox.TabIndex = 10;
+            this.confirmBox.TabIndex = 11;
             this.confirmBox.UseSystemPasswordChar = true;
+            // showPasswordCheckBox
+            this.showPasswordCheckBox.AutoSize = true;
+            this.showPasswordCheckBox.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.showPasswordCheckBox.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);
+            this.showPasswordCheckBox.Location = new System.Drawing.Point(28, 329);
+            this.showPasswordCheckBox.Name = "showPasswordCheckBox";
+            this.showPasswordCheckBox.Size = new System.Drawing.Size(102, 19);
+            this.showPasswordCheckBox.TabIndex = 9;
+            this.showPasswordCheckBox.Text = "Show password";
+            this.showPasswordCheckBox.UseVisualStyleBackColor = true;
+            this.showPasswordCheckBox.CheckedChanged += new System.EventHandler(this.ShowPasswordCheckBox_CheckedChanged);
             // activeBox
             this.activeBox.AutoSize = true;
             this.activeBox.Checked = true;
@@ -144,7 +157,7 @@ namespace LendingSystem.UI
             this.activeBox.Location = new System.Drawing.Point(29, 420);
             this.activeBox.Name = "activeBox";
             this.activeBox.Size = new System.Drawing.Size(119, 21);
-            this.activeBox.TabIndex = 11;
+            this.activeBox.TabIndex = 12;
             this.activeBox.Text = "Account is active";
             this.activeBox.UseVisualStyleBackColor = true;
             // cancelButton
@@ -154,7 +167,7 @@ namespace LendingSystem.UI
             this.cancelButton.Location = new System.Drawing.Point(248, 448);
             this.cancelButton.Name = "cancelButton";
             this.cancelButton.Size = new System.Drawing.Size(90, 38);
-            this.cancelButton.TabIndex = 12;
+            this.cancelButton.TabIndex = 13;
             this.cancelButton.Text = "Cancel";
             this.cancelButton.UseVisualStyleBackColor = false;
             // saveButton
@@ -165,7 +178,7 @@ namespace LendingSystem.UI
             this.saveButton.Location = new System.Drawing.Point(346, 448);
             this.saveButton.Name = "saveButton";
             this.saveButton.Size = new System.Drawing.Size(92, 38);
-            this.saveButton.TabIndex = 13;
+            this.saveButton.TabIndex = 14;
             this.saveButton.Text = "Save changes";
             this.saveButton.UseVisualStyleBackColor = false;
             this.saveButton.Click += new System.EventHandler(this.SaveButton_Click);
@@ -185,6 +198,7 @@ namespace LendingSystem.UI
             this.Controls.Add(this.roleBox);
             this.Controls.Add(this.passwordCaptionLabel);
             this.Controls.Add(this.passwordBox);
+            this.Controls.Add(this.showPasswordCheckBox);
             this.Controls.Add(this.confirmCaptionLabel);
             this.Controls.Add(this.confirmBox);
             this.Controls.Add(this.activeBox);

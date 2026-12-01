@@ -33,6 +33,11 @@ namespace LendingSystem.Core
             return repository.LoadAll().Count > 0;
         }
 
+        public bool HasAdministrator()
+        {
+            return repository.LoadAll().Any(u => String.Equals(u.Role, "Admin", StringComparison.OrdinalIgnoreCase));
+        }
+
         public UserAccount Authenticate(string username, string password)
         {
             if (String.IsNullOrWhiteSpace(username) || password == null) return null;
@@ -43,11 +48,17 @@ namespace LendingSystem.Core
 
         public UserAccount CreateFirstAdministrator(string username, string displayName, string password)
         {
-            if (HasUsers()) throw new InvalidOperationException("Initial administrator setup has already been completed.");
-            return CreateUser(username, displayName, "Admin", password);
+            if (HasAdministrator()) throw new InvalidOperationException("Initial administrator setup has already been completed.");
+            return CreateUser(username, displayName, "Admin", password, true);
         }
 
-        public UserAccount CreateUser(string username, string displayName, string role, string password)
+        public UserAccount RegisterBorrower(string username, string displayName, string password)
+        {
+            if (!HasAdministrator()) throw new InvalidOperationException("Borrower registration is unavailable until administrator setup is complete.");
+            return CreateUser(username, displayName, "Borrower", password, false);
+        }
+
+        private UserAccount CreateUser(string username, string displayName, string role, string password, bool isActive)
         {
             ValidateDetails(username, displayName, role);
             ValidatePassword(password);
@@ -58,7 +69,7 @@ namespace LendingSystem.Core
             var account = new UserAccount
             {
                 Username = username.Trim(), DisplayName = displayName.Trim(), Role = role,
-                IsActive = true, PasswordSalt = Convert.ToBase64String(salt),
+                IsActive = isActive, PasswordSalt = Convert.ToBase64String(salt),
                 PasswordHash = HashPassword(password, salt)
             };
             users.Add(account);
@@ -66,22 +77,15 @@ namespace LendingSystem.Core
             return account;
         }
 
-        public void UpdateUser(string id, string username, string displayName, string role, bool isActive, string newPassword)
+        public void SetUserActive(string id, bool isActive)
         {
-            ValidateDetails(username, displayName, role);
             var users = repository.LoadAll();
             var account = users.FirstOrDefault(u => u.Id == id);
             if (account == null) throw new InvalidOperationException("The selected user no longer exists.");
-            EnsureUniqueUsername(users, username, id);
-            if (account.IsActive && String.Equals(account.Role, "Admin", StringComparison.OrdinalIgnoreCase)
-                && (!isActive || !String.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            if (account.IsActive && !isActive && String.Equals(account.Role, "Admin", StringComparison.OrdinalIgnoreCase)
                 && users.Count(u => u.IsActive && String.Equals(u.Role, "Admin", StringComparison.OrdinalIgnoreCase)) <= 1)
                 throw new InvalidOperationException("At least one active administrator must remain.");
-            account.Username = username.Trim();
-            account.DisplayName = displayName.Trim();
-            account.Role = role;
             account.IsActive = isActive;
-            if (!String.IsNullOrWhiteSpace(newPassword)) SetPassword(account, newPassword);
             repository.SaveAll(users);
         }
 
@@ -90,9 +94,13 @@ namespace LendingSystem.Core
             var users = repository.LoadAll();
             var account = users.FirstOrDefault(u => u.Id == id);
             if (account == null) return;
-            if (account.IsActive && String.Equals(account.Role, "Admin", StringComparison.OrdinalIgnoreCase)
-                && users.Count(u => u.IsActive && String.Equals(u.Role, "Admin", StringComparison.OrdinalIgnoreCase)) <= 1)
-                throw new InvalidOperationException("The last active administrator cannot be deleted.");
+            if (String.Equals(account.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                if (account.IsActive && users.Count(u => u.IsActive && String.Equals(u.Role, "Admin", StringComparison.OrdinalIgnoreCase)) <= 1)
+                    throw new InvalidOperationException("At least one active administrator must remain.");
+                if (users.Count(u => String.Equals(u.Role, "Admin", StringComparison.OrdinalIgnoreCase)) <= 1)
+                    throw new InvalidOperationException("The last administrator cannot be deleted.");
+            }
             users.Remove(account);
             repository.SaveAll(users);
         }
@@ -117,15 +125,6 @@ namespace LendingSystem.Core
         {
             if (users.Any(u => u.Id != exceptId && String.Equals(u.Username, username.Trim(), StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("That username is already in use.");
-        }
-
-        private static void SetPassword(UserAccount account, string password)
-        {
-            ValidatePassword(password);
-            var salt = new byte[SaltSize];
-            using (var random = RandomNumberGenerator.Create()) random.GetBytes(salt);
-            account.PasswordSalt = Convert.ToBase64String(salt);
-            account.PasswordHash = HashPassword(password, salt);
         }
 
         private static string HashPassword(string password, byte[] salt)

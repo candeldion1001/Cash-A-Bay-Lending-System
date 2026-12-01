@@ -28,6 +28,7 @@ namespace LendingSystem.UI
                 || u.DisplayName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
                 || u.Role.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             grid.DataSource = result;
+            UpdateStatusButton();
         }
 
         private UserAccount SelectedUser()
@@ -36,33 +37,32 @@ namespace LendingSystem.UI
         }
 
         private void SearchBox_TextChanged(object sender, EventArgs e) { LoadUsers(); }
+
+        private void Grid_SelectionChanged(object sender, EventArgs e) { UpdateStatusButton(); }
+
+        private void UpdateStatusButton()
+        {
+            var selected = SelectedUser();
+            statusUserButton.Enabled = selected != null;
+            statusUserButton.Text = selected != null && selected.IsActive ? "Deactivate" : "Activate";
+        }
+
         private void Toolbar_Resize(object sender, EventArgs e)
         {
-            addUserButton.Left = toolbarPanel.ClientSize.Width - 144;
-            editUserButton.Left = toolbarPanel.ClientSize.Width - 238;
-            deleteUserButton.Left = toolbarPanel.ClientSize.Width - 332;
+            deleteUserButton.Left = toolbarPanel.ClientSize.Width - 110;
+            statusUserButton.Left = toolbarPanel.ClientSize.Width - 224;
         }
 
-        private void AddUserButton_Click(object sender, EventArgs e)
-        {
-            using (var editor = new UserEditorForm(null, false))
-            {
-                if (editor.ShowDialog(this) != DialogResult.OK) return;
-                try { users.CreateUser(editor.Username, editor.DisplayName, editor.Role, editor.Password); LoadUsers(); }
-                catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not add user", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-            }
-        }
-
-        private void EditUserButton_Click(object sender, EventArgs e)
+        private void StatusUserButton_Click(object sender, EventArgs e)
         {
             var selected = SelectedUser();
             if (selected == null) { MessageBox.Show(this, "Select a user first.", "User management", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-            using (var editor = new UserEditorForm(selected, false))
-            {
-                if (editor.ShowDialog(this) != DialogResult.OK) return;
-                try { users.UpdateUser(selected.Id, editor.Username, editor.DisplayName, editor.Role, editor.IsActive, editor.Password); LoadUsers(); }
-                catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not update user", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-            }
+            var newStatus = !selected.IsActive;
+            var action = newStatus ? "activate" : "deactivate";
+            if (MessageBox.Show(this, "Do you want to " + action + " the account for " + selected.DisplayName + "?",
+                "Confirm status change", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try { users.SetUserActive(selected.Id, newStatus); LoadUsers(); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not change user status", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
 
         private void DeleteUserButton_Click(object sender, EventArgs e)
@@ -81,7 +81,7 @@ namespace LendingSystem.UI
                 return new List<UserAccount>
                 {
                     new UserAccount { Username = "admin", DisplayName = "Administrator", Role = "Admin", IsActive = true },
-                    new UserAccount { Username = "maria.santos", DisplayName = "Maria Santos", Role = "Loan Officer", IsActive = true }
+                    new UserAccount { Username = "borrower01", DisplayName = "Jamie Rivera", Role = "Borrower", IsActive = false }
                 };
             }
 

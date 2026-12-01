@@ -31,7 +31,7 @@ namespace LendingSystem.UI
             roleTitleLabel.Text = currentUser.Role + " access";
             manageUsersButton.Visible = String.Equals(currentUser.Role, "Admin", StringComparison.OrdinalIgnoreCase);
             roleDescriptionLabel.Text = manageUsersButton.Visible
-                ? "Manage staff and account access from User management."
+                ? "Review borrower registrations and manage account access."
                 : "Your account is active. Lending workflow modules can be added here next.";
         }
 

@@ -22,22 +22,29 @@ namespace LendingSystem.UI
 
         private void ConfigureFirstRun()
         {
-            if (users.HasUsers()) return;
+            if (users.HasAdministrator()) return;
             usernameLabel.Visible = false;
             usernameTextBox.Visible = false;
             passwordLabel.Visible = false;
             passwordTextBox.Visible = false;
+            showPasswordCheckBox.Visible = false;
+            registerLink.Visible = false;
             messageLabel.Text = "The first account will have administrator access. Create a password with at least 10 characters.";
             messageLabel.ForeColor = Color.FromArgb(111, 126, 139);
             signInButton.Text = "Create administrator account";
             signInButton.Location = new Point(64, 275);
         }
 
+        private void ShowPasswordCheckBox_CheckedChanged(object sender, EventArgs e)
+        {
+            passwordTextBox.UseSystemPasswordChar = !showPasswordCheckBox.Checked;
+        }
+
         private void SignInButton_Click(object sender, EventArgs e)
         {
             try
             {
-                if (!users.HasUsers())
+                if (!users.HasAdministrator())
                 {
                     using (var editor = new UserEditorForm(null, true))
                     {
@@ -69,7 +76,42 @@ namespace LendingSystem.UI
         {
             Hide();
             using (var main = new MainForm(users, account)) main.ShowDialog(this);
-            Close();
+
+            usernameTextBox.Clear();
+            passwordTextBox.Clear();
+            showPasswordCheckBox.Checked = false;
+            if (users.HasAdministrator()) ConfigureSignInMode();
+
+            Show();
+            Activate();
+        }
+
+        private void ConfigureSignInMode()
+        {
+            usernameLabel.Visible = true;
+            usernameTextBox.Visible = true;
+            passwordLabel.Visible = true;
+            passwordTextBox.Visible = true;
+            showPasswordCheckBox.Visible = true;
+            registerLink.Visible = true;
+            messageLabel.Text = String.Empty;
+            messageLabel.ForeColor = Color.FromArgb(178, 55, 55);
+            signInButton.Text = "Sign in";
+            signInButton.Location = new Point(64, 434);
+        }
+
+        private void RegisterLink_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            using (var registration = new BorrowerRegistrationForm(users))
+            {
+                if (registration.ShowDialog(this) == DialogResult.OK)
+                {
+                    messageLabel.ForeColor = Color.FromArgb(20, 132, 113);
+                    messageLabel.Text = "Registration submitted. An administrator must activate your account before sign in.";
+                    usernameTextBox.Text = registration.Username;
+                    passwordTextBox.Clear();
+                }
+            }
         }
 
         private sealed class DesignUserRepository : IUserRepository
