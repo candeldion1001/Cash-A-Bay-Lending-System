@@ -35,11 +35,13 @@ namespace LendingSystem.UI
             userLabel.Text = currentUser.DisplayName + Environment.NewLine + currentUser.Role;
             greetingLabel.Text = "Good day, " + currentUser.DisplayName;
             roleTitleLabel.Text = currentUser.Role + " access";
-            manageUsersButton.Visible = String.Equals(currentUser.Role, "Admin", StringComparison.OrdinalIgnoreCase);
-            manageBorrowersButton.Visible = manageUsersButton.Visible || String.Equals(currentUser.Role, "Loan Officer", StringComparison.OrdinalIgnoreCase);
-            roleDescriptionLabel.Text = manageUsersButton.Visible
+            var isAdministrator = String.Equals(currentUser.Role, "Admin", StringComparison.OrdinalIgnoreCase);
+            var isLoanOfficer = String.Equals(currentUser.Role, "Loan Officer", StringComparison.OrdinalIgnoreCase);
+            manageUsersButton.Visible = isAdministrator;
+            manageBorrowersButton.Visible = isAdministrator || isLoanOfficer;
+            roleDescriptionLabel.Text = isAdministrator
                 ? "Manage borrower records, registrations, and account access."
-                : manageBorrowersButton.Visible
+                : isLoanOfficer
                     ? "Search and update borrower records for loan processing."
                     : "Your account is active. Lending workflow modules can be added here next.";
         }
