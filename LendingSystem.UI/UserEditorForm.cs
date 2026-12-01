@@ -31,10 +31,16 @@ namespace LendingSystem.UI
         private void ConfigureEditor(UserAccount account)
         {
             Text = initialAdmin ? "Create administrator" : account == null ? "Add user" : "Edit user";
-            headingLabel.Text = initialAdmin ? "Administrator account" : account == null ? "New account" : "Update account";
-            saveButton.Text = initialAdmin ? "Create admin" : "Save changes";
-            roleBox.SelectedItem = initialAdmin ? "Admin" : account == null ? "Loan Officer" : account.Role;
-            roleBox.Enabled = !initialAdmin;
+            headingLabel.Text = initialAdmin ? "Administrator account" : account == null ? "New staff account" : "Update account";
+            saveButton.Text = initialAdmin ? "Create admin" : account == null ? "Create staff" : "Save changes";
+            if (account == null && !initialAdmin)
+            {
+                roleBox.Items.Clear();
+                roleBox.Items.AddRange(new object[] { "Loan Officer", "Cashier" });
+                roleBox.SelectedIndex = 0;
+            }
+            else roleBox.SelectedItem = initialAdmin ? "Admin" : account.Role;
+            roleBox.Enabled = !initialAdmin && account == null;
             activeBox.Visible = !initialAdmin;
             activeBox.Checked = account == null || account.IsActive;
             passwordCaptionLabel.Text = initialAdmin || account == null

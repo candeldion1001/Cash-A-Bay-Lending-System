@@ -58,6 +58,15 @@ namespace LendingSystem.Core
             return CreateUser(username, displayName, "Borrower", password, false);
         }
 
+        public UserAccount CreateStaffUser(string username, string displayName, string role, string password)
+        {
+            if (String.Equals(role, "Loan Officer", StringComparison.OrdinalIgnoreCase)) role = "Loan Officer";
+            else if (String.Equals(role, "Cashier", StringComparison.OrdinalIgnoreCase)) role = "Cashier";
+            else
+                throw new ArgumentException("Staff accounts must use the Loan Officer or Cashier role.");
+            return CreateUser(username, displayName, role, password, true);
+        }
+
         private UserAccount CreateUser(string username, string displayName, string role, string password, bool isActive)
         {
             ValidateDetails(username, displayName, role);

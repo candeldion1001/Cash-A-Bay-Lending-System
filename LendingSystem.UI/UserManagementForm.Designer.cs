@@ -10,6 +10,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.TextBox searchBox;
         private System.Windows.Forms.Button statusUserButton;
         private System.Windows.Forms.Button deleteUserButton;
+        private System.Windows.Forms.Button addStaffButton;
         private System.Windows.Forms.DataGridView grid;
         private System.Windows.Forms.DataGridViewTextBoxColumn usernameColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn displayNameColumn;
@@ -33,6 +34,7 @@ namespace LendingSystem.UI
             this.searchBox = new System.Windows.Forms.TextBox();
             this.statusUserButton = new System.Windows.Forms.Button();
             this.deleteUserButton = new System.Windows.Forms.Button();
+            this.addStaffButton = new System.Windows.Forms.Button();
             this.grid = new System.Windows.Forms.DataGridView();
             this.usernameColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.displayNameColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -57,6 +59,7 @@ namespace LendingSystem.UI
             this.toolbarPanel.Controls.Add(this.searchBox);
             this.toolbarPanel.Controls.Add(this.deleteUserButton);
             this.toolbarPanel.Controls.Add(this.statusUserButton);
+            this.toolbarPanel.Controls.Add(this.addStaffButton);
             this.toolbarPanel.Dock = System.Windows.Forms.DockStyle.Top;
             this.toolbarPanel.Location = new System.Drawing.Point(0, 110);
             this.toolbarPanel.Name = "toolbarPanel";
@@ -101,6 +104,19 @@ namespace LendingSystem.UI
             this.deleteUserButton.Text = "Delete";
             this.deleteUserButton.UseVisualStyleBackColor = false;
             this.deleteUserButton.Click += new System.EventHandler(this.DeleteUserButton_Click);
+            // addStaffButton
+            this.addStaffButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.addStaffButton.BackColor = System.Drawing.Color.FromArgb(20, 132, 113);
+            this.addStaffButton.FlatAppearance.BorderSize = 0;
+            this.addStaffButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.addStaffButton.ForeColor = System.Drawing.Color.White;
+            this.addStaffButton.Location = new System.Drawing.Point(602, 10);
+            this.addStaffButton.Name = "addStaffButton";
+            this.addStaffButton.Size = new System.Drawing.Size(112, 36);
+            this.addStaffButton.TabIndex = 3;
+            this.addStaffButton.Text = "Add staff";
+            this.addStaffButton.UseVisualStyleBackColor = false;
+            this.addStaffButton.Click += new System.EventHandler(this.AddStaffButton_Click);
             // statusUserButton
             this.statusUserButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.statusUserButton.BackColor = System.Drawing.Color.White;
