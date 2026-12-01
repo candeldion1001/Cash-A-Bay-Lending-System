@@ -14,8 +14,10 @@ namespace LendingSystem.UI
         private System.Windows.Forms.TextBox usernameTextBox;
         private System.Windows.Forms.Label passwordLabel;
         private System.Windows.Forms.TextBox passwordTextBox;
+        private System.Windows.Forms.CheckBox showPasswordCheckBox;
         private System.Windows.Forms.Label messageLabel;
         private System.Windows.Forms.Button signInButton;
+        private System.Windows.Forms.LinkLabel registerLink;
 
         protected override void Dispose(bool disposing)
         {
@@ -37,8 +39,10 @@ namespace LendingSystem.UI
             this.usernameTextBox = new System.Windows.Forms.TextBox();
             this.passwordLabel = new System.Windows.Forms.Label();
             this.passwordTextBox = new System.Windows.Forms.TextBox();
+            this.showPasswordCheckBox = new System.Windows.Forms.CheckBox();
             this.messageLabel = new System.Windows.Forms.Label();
             this.signInButton = new System.Windows.Forms.Button();
+            this.registerLink = new System.Windows.Forms.LinkLabel();
             this.brandPanel.SuspendLayout();
             this.signInPanel.SuspendLayout();
             this.SuspendLayout();
@@ -60,8 +64,10 @@ namespace LendingSystem.UI
             this.signInPanel.Controls.Add(this.usernameTextBox);
             this.signInPanel.Controls.Add(this.passwordLabel);
             this.signInPanel.Controls.Add(this.passwordTextBox);
+            this.signInPanel.Controls.Add(this.showPasswordCheckBox);
             this.signInPanel.Controls.Add(this.messageLabel);
             this.signInPanel.Controls.Add(this.signInButton);
+            this.signInPanel.Controls.Add(this.registerLink);
             this.signInPanel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.signInPanel.Location = new System.Drawing.Point(340, 0);
             this.signInPanel.Name = "signInPanel";
@@ -146,25 +152,47 @@ namespace LendingSystem.UI
             this.passwordTextBox.Size = new System.Drawing.Size(440, 27);
             this.passwordTextBox.TabIndex = 5;
             this.passwordTextBox.UseSystemPasswordChar = true;
+            // showPasswordCheckBox
+            this.showPasswordCheckBox.AutoSize = true;
+            this.showPasswordCheckBox.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.showPasswordCheckBox.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);
+            this.showPasswordCheckBox.Location = new System.Drawing.Point(64, 342);
+            this.showPasswordCheckBox.Name = "showPasswordCheckBox";
+            this.showPasswordCheckBox.Size = new System.Drawing.Size(102, 19);
+            this.showPasswordCheckBox.TabIndex = 6;
+            this.showPasswordCheckBox.Text = "Show password";
+            this.showPasswordCheckBox.UseVisualStyleBackColor = true;
+            this.showPasswordCheckBox.CheckedChanged += new System.EventHandler(this.ShowPasswordCheckBox_CheckedChanged);
             // messageLabel
             this.messageLabel.ForeColor = System.Drawing.Color.FromArgb(178, 55, 55);
-            this.messageLabel.Location = new System.Drawing.Point(65, 354);
+            this.messageLabel.Location = new System.Drawing.Point(65, 376);
             this.messageLabel.Name = "messageLabel";
             this.messageLabel.Size = new System.Drawing.Size(440, 42);
-            this.messageLabel.TabIndex = 6;
+            this.messageLabel.TabIndex = 7;
             // signInButton
             this.signInButton.BackColor = System.Drawing.Color.FromArgb(20, 132, 113);
             this.signInButton.FlatAppearance.BorderSize = 0;
             this.signInButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.signInButton.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.signInButton.ForeColor = System.Drawing.Color.White;
-            this.signInButton.Location = new System.Drawing.Point(64, 412);
+            this.signInButton.Location = new System.Drawing.Point(64, 434);
             this.signInButton.Name = "signInButton";
             this.signInButton.Size = new System.Drawing.Size(440, 48);
-            this.signInButton.TabIndex = 7;
+            this.signInButton.TabIndex = 8;
             this.signInButton.Text = "Sign in";
             this.signInButton.UseVisualStyleBackColor = false;
             this.signInButton.Click += new System.EventHandler(this.SignInButton_Click);
+            // registerLink
+            this.registerLink.AutoSize = true;
+            this.registerLink.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.registerLink.LinkColor = System.Drawing.Color.FromArgb(20, 132, 113);
+            this.registerLink.Location = new System.Drawing.Point(64, 496);
+            this.registerLink.Name = "registerLink";
+            this.registerLink.Size = new System.Drawing.Size(149, 15);
+            this.registerLink.TabIndex = 9;
+            this.registerLink.TabStop = true;
+            this.registerLink.Text = "Register as a borrower";
+            this.registerLink.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.RegisterLink_LinkClicked);
             // LoginForm
             this.AcceptButton = this.signInButton;
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);

@@ -60,5 +60,12 @@ namespace LendingSystem.UI
             DialogResult = DialogResult.OK;
             Close();
         }
+
+        private void ShowPasswordCheckBox_CheckedChanged(object sender, EventArgs e)
+        {
+            var showPassword = showPasswordCheckBox.Checked;
+            passwordBox.UseSystemPasswordChar = !showPassword;
+            confirmBox.UseSystemPasswordChar = !showPassword;
+        }
     }
 }

@@ -8,8 +8,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Label titleLabel;
         private System.Windows.Forms.Label subtitleLabel;
         private System.Windows.Forms.TextBox searchBox;
-        private System.Windows.Forms.Button addUserButton;
-        private System.Windows.Forms.Button editUserButton;
+        private System.Windows.Forms.Button statusUserButton;
         private System.Windows.Forms.Button deleteUserButton;
         private System.Windows.Forms.DataGridView grid;
         private System.Windows.Forms.DataGridViewTextBoxColumn usernameColumn;
@@ -32,8 +31,7 @@ namespace LendingSystem.UI
             this.titleLabel = new System.Windows.Forms.Label();
             this.subtitleLabel = new System.Windows.Forms.Label();
             this.searchBox = new System.Windows.Forms.TextBox();
-            this.addUserButton = new System.Windows.Forms.Button();
-            this.editUserButton = new System.Windows.Forms.Button();
+            this.statusUserButton = new System.Windows.Forms.Button();
             this.deleteUserButton = new System.Windows.Forms.Button();
             this.grid = new System.Windows.Forms.DataGridView();
             this.usernameColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -58,8 +56,7 @@ namespace LendingSystem.UI
             this.toolbarPanel.BackColor = System.Drawing.Color.FromArgb(245, 247, 249);
             this.toolbarPanel.Controls.Add(this.searchBox);
             this.toolbarPanel.Controls.Add(this.deleteUserButton);
-            this.toolbarPanel.Controls.Add(this.editUserButton);
-            this.toolbarPanel.Controls.Add(this.addUserButton);
+            this.toolbarPanel.Controls.Add(this.statusUserButton);
             this.toolbarPanel.Dock = System.Windows.Forms.DockStyle.Top;
             this.toolbarPanel.Location = new System.Drawing.Point(0, 110);
             this.toolbarPanel.Name = "toolbarPanel";
@@ -83,7 +80,7 @@ namespace LendingSystem.UI
             this.subtitleLabel.Name = "subtitleLabel";
             this.subtitleLabel.Size = new System.Drawing.Size(227, 15);
             this.subtitleLabel.TabIndex = 1;
-            this.subtitleLabel.Text = "Create accounts and control access by role.";
+            this.subtitleLabel.Text = "Review registrations and manage account access.";
             // searchBox
             this.searchBox.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.searchBox.Font = new System.Drawing.Font("Segoe UI", 10F);
@@ -97,38 +94,25 @@ namespace LendingSystem.UI
             this.deleteUserButton.BackColor = System.Drawing.Color.White;
             this.deleteUserButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.deleteUserButton.ForeColor = System.Drawing.Color.FromArgb(178, 55, 55);
-            this.deleteUserButton.Location = new System.Drawing.Point(648, 10);
+            this.deleteUserButton.Location = new System.Drawing.Point(850, 10);
             this.deleteUserButton.Name = "deleteUserButton";
             this.deleteUserButton.Size = new System.Drawing.Size(86, 36);
             this.deleteUserButton.TabIndex = 1;
             this.deleteUserButton.Text = "Delete";
             this.deleteUserButton.UseVisualStyleBackColor = false;
             this.deleteUserButton.Click += new System.EventHandler(this.DeleteUserButton_Click);
-            // editUserButton
-            this.editUserButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.editUserButton.BackColor = System.Drawing.Color.White;
-            this.editUserButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.editUserButton.ForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
-            this.editUserButton.Location = new System.Drawing.Point(742, 10);
-            this.editUserButton.Name = "editUserButton";
-            this.editUserButton.Size = new System.Drawing.Size(86, 36);
-            this.editUserButton.TabIndex = 2;
-            this.editUserButton.Text = "Edit";
-            this.editUserButton.UseVisualStyleBackColor = false;
-            this.editUserButton.Click += new System.EventHandler(this.EditUserButton_Click);
-            // addUserButton
-            this.addUserButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.addUserButton.BackColor = System.Drawing.Color.FromArgb(20, 132, 113);
-            this.addUserButton.FlatAppearance.BorderSize = 0;
-            this.addUserButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.addUserButton.ForeColor = System.Drawing.Color.White;
-            this.addUserButton.Location = new System.Drawing.Point(836, 10);
-            this.addUserButton.Name = "addUserButton";
-            this.addUserButton.Size = new System.Drawing.Size(120, 36);
-            this.addUserButton.TabIndex = 3;
-            this.addUserButton.Text = "+ Add user";
-            this.addUserButton.UseVisualStyleBackColor = false;
-            this.addUserButton.Click += new System.EventHandler(this.AddUserButton_Click);
+            // statusUserButton
+            this.statusUserButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.statusUserButton.BackColor = System.Drawing.Color.White;
+            this.statusUserButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.statusUserButton.ForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
+            this.statusUserButton.Location = new System.Drawing.Point(726, 10);
+            this.statusUserButton.Name = "statusUserButton";
+            this.statusUserButton.Size = new System.Drawing.Size(112, 36);
+            this.statusUserButton.TabIndex = 2;
+            this.statusUserButton.Text = "Activate";
+            this.statusUserButton.UseVisualStyleBackColor = false;
+            this.statusUserButton.Click += new System.EventHandler(this.StatusUserButton_Click);
             // grid
             this.grid.AllowUserToAddRows = false;
             this.grid.AllowUserToDeleteRows = false;
@@ -170,6 +154,7 @@ namespace LendingSystem.UI
             this.grid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.grid.Size = new System.Drawing.Size(980, 466);
             this.grid.TabIndex = 2;
+            this.grid.SelectionChanged += new System.EventHandler(this.Grid_SelectionChanged);
             this.grid.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(240, 244, 246);
             this.grid.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);
             this.grid.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
