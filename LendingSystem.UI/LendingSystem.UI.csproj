@@ -93,6 +93,14 @@
     <Compile Include="CustomerManagementForm.Designer.cs">
       <DependentUpon>CustomerManagementForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="ModuleWorkspaceForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="ModuleWorkspaceForm.Designer.cs"><DependentUpon>ModuleWorkspaceForm.cs</DependentUpon></Compile>
+    <Compile Include="LoanApplicationWizardForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="LoanApplicationWizardForm.Designer.cs"><DependentUpon>LoanApplicationWizardForm.cs</DependentUpon></Compile>
+    <Compile Include="PaymentEntryForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="PaymentEntryForm.Designer.cs"><DependentUpon>PaymentEntryForm.cs</DependentUpon></Compile>
+    <Compile Include="LoanCalculatorForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="LoanCalculatorForm.Designer.cs"><DependentUpon>LoanCalculatorForm.cs</DependentUpon></Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
