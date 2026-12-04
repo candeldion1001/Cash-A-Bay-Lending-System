@@ -97,6 +97,10 @@
     <Compile Include="ModuleWorkspaceForm.Designer.cs"><DependentUpon>ModuleWorkspaceForm.cs</DependentUpon></Compile>
     <Compile Include="LoanApplicationWizardForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="LoanApplicationWizardForm.Designer.cs"><DependentUpon>LoanApplicationWizardForm.cs</DependentUpon></Compile>
+    <Compile Include="LoanApplicationManagementForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="LoanApplicationManagementForm.Designer.cs"><DependentUpon>LoanApplicationManagementForm.cs</DependentUpon></Compile>
+    <Compile Include="LoanProductManagementForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="LoanProductManagementForm.Designer.cs"><DependentUpon>LoanProductManagementForm.cs</DependentUpon></Compile>
     <Compile Include="PaymentEntryForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="PaymentEntryForm.Designer.cs"><DependentUpon>PaymentEntryForm.cs</DependentUpon></Compile>
     <Compile Include="LoanCalculatorForm.cs"><SubType>Form</SubType></Compile>

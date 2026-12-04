@@ -11,6 +11,8 @@ namespace LendingSystem.UI
         private readonly UserService users;
         private readonly BorrowerService borrowers;
         private readonly UserAccount currentUser;
+        private readonly LoanProductService products = new LoanProductService(new LoanProductXmlRepository());
+        private readonly LoanApplicationService applications;
 
         public MainForm() : this(new UserService(new DesignUserRepository()), new UserAccount
         {
@@ -25,6 +27,7 @@ namespace LendingSystem.UI
             this.users = users ?? throw new ArgumentNullException("users");
             this.borrowers = borrowers ?? throw new ArgumentNullException("borrowers");
             this.currentUser = currentUser ?? throw new ArgumentNullException("currentUser");
+            applications = new LoanApplicationService(new LoanApplicationXmlRepository(), products);
             InitializeComponent();
             ConfigureForCurrentUser();
         }
@@ -144,8 +147,14 @@ namespace LendingSystem.UI
             using (var form = new CustomerManagementForm(borrowers, users)) form.ShowDialog(this);
         }
 
-        private void ApplicationsButton_Click(object sender, EventArgs e) { OpenModule("Loan Applications"); }
-        private void LoanProductsButton_Click(object sender, EventArgs e) { OpenModule("Loan Products"); }
+        private void ApplicationsButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new LoanApplicationManagementForm(applications, borrowers, products, currentUser)) form.ShowDialog(this);
+        }
+        private void LoanProductsButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new LoanProductManagementForm(products)) form.ShowDialog(this);
+        }
         private void CreditReviewButton_Click(object sender, EventArgs e) { OpenModule("Credit Review"); }
         private void PortfolioButton_Click(object sender, EventArgs e) { OpenModule("Loan Portfolio"); }
         private void DisbursementsButton_Click(object sender, EventArgs e) { OpenModule("Disbursements"); }
@@ -155,7 +164,7 @@ namespace LendingSystem.UI
         private void SettingsButton_Click(object sender, EventArgs e) { OpenModule("System Configuration"); }
         private void BorrowerApplyButton_Click(object sender, EventArgs e)
         {
-            using (var form = new LoanApplicationWizardForm()) form.ShowDialog(this);
+            using (var form = new LoanApplicationWizardForm(applications, borrowers, products, currentUser)) form.ShowDialog(this);
         }
         private void BorrowerLoansButton_Click(object sender, EventArgs e) { OpenModule("My Loan Status", currentUser.DisplayName); }
         private void BorrowerHistoryButton_Click(object sender, EventArgs e) { OpenModule("Payment History", currentUser.DisplayName); }

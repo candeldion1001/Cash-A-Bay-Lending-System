@@ -1,0 +1,30 @@
+using System;
+
+namespace LendingSystem.Core
+{
+    [Serializable]
+    public class LoanApplication
+    {
+        public string Id { get; set; }
+        public string Reference { get; set; }
+        public string BorrowerAccountId { get; set; }
+        public string BorrowerName { get; set; }
+        public string LoanProduct { get; set; }
+        public decimal RequestedAmount { get; set; }
+        public string Purpose { get; set; }
+        public int TermMonths { get; set; }
+        public DateTime DesiredReleaseDate { get; set; }
+        public string CoMaker { get; set; }
+        public string CollateralNotes { get; set; }
+        public string Status { get; set; }
+        public DateTime SubmittedAt { get; set; }
+        public string ReviewNotes { get; set; }
+
+        public LoanApplication()
+        {
+            Id = Guid.NewGuid().ToString("N");
+            Status = "Pending";
+            SubmittedAt = DateTime.Now;
+        }
+    }
+}
