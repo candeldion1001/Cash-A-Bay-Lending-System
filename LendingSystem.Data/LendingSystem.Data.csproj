@@ -48,6 +48,8 @@
   <ItemGroup>
     <Compile Include="UserXmlRepository.cs" />
     <Compile Include="BorrowerXmlRepository.cs" />
+    <Compile Include="LoanApplicationXmlRepository.cs" />
+    <Compile Include="LoanProductXmlRepository.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

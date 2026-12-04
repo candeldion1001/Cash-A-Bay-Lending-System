@@ -50,6 +50,10 @@
     <Compile Include="UserAccount.cs" />
     <Compile Include="BorrowerProfile.cs" />
     <Compile Include="BorrowerService.cs" />
+    <Compile Include="LoanApplication.cs" />
+    <Compile Include="LoanApplicationService.cs" />
+    <Compile Include="LoanProduct.cs" />
+    <Compile Include="LoanProductService.cs" />
     <Compile Include="UserService.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
