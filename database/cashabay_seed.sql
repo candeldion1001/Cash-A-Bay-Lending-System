@@ -1,0 +1,106 @@
+-- Run this script in SQLyog to create the Cash-A-Bay database.
+-- It creates the normalized core tables and starter loan products.
+CREATE DATABASE IF NOT EXISTS cashabay_lending CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE cashabay_lending;
+
+CREATE TABLE IF NOT EXISTS user_accounts (
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  display_name VARCHAR(100) NOT NULL,
+  role VARCHAR(30) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  password_salt VARCHAR(128) NOT NULL,
+  password_hash VARCHAR(128) NOT NULL,
+  created_at DATETIME NOT NULL,
+  INDEX ix_users_role_active (role,is_active)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS borrowers (
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  account_id VARCHAR(64) NULL UNIQUE,
+  account_username VARCHAR(50) NULL,
+  full_name VARCHAR(100) NOT NULL,
+  phone VARCHAR(40) NULL,
+  email VARCHAR(120) NULL,
+  address VARCHAR(255) NULL,
+  identification_type VARCHAR(50) NULL,
+  identification_number VARCHAR(80) NULL,
+  is_archived TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  archived_at DATETIME NULL,
+  INDEX ix_borrowers_name (full_name),
+  CONSTRAINT fk_borrowers_account FOREIGN KEY (account_id) REFERENCES user_accounts(id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS loan_products (
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  name VARCHAR(80) NOT NULL UNIQUE,
+  interest_type VARCHAR(20) NOT NULL,
+  annual_interest_rate DECIMAL(7,4) NOT NULL,
+  processing_fee DECIMAL(7,4) NOT NULL,
+  minimum_amount DECIMAL(14,2) NOT NULL,
+  maximum_amount DECIMAL(14,2) NOT NULL,
+  collateral_required TINYINT(1) NOT NULL DEFAULT 0,
+  grace_period_days INT NOT NULL DEFAULT 0,
+  late_penalty_rate DECIMAL(7,4) NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS loan_product_terms (
+  product_id VARCHAR(64) NOT NULL,
+  term_months INT NOT NULL,
+  PRIMARY KEY (product_id,term_months),
+  CONSTRAINT fk_product_terms_product FOREIGN KEY (product_id) REFERENCES loan_products(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS loan_product_documents (
+  product_id VARCHAR(64) NOT NULL,
+  document_name VARCHAR(120) NOT NULL,
+  PRIMARY KEY (product_id,document_name),
+  CONSTRAINT fk_product_documents_product FOREIGN KEY (product_id) REFERENCES loan_products(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS loan_applications (
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  reference VARCHAR(64) NOT NULL UNIQUE,
+  borrower_account_id VARCHAR(64) NULL,
+  borrower_name VARCHAR(100) NOT NULL,
+  loan_product VARCHAR(80) NOT NULL,
+  requested_amount DECIMAL(14,2) NOT NULL,
+  purpose VARCHAR(500) NOT NULL,
+  term_months INT NOT NULL,
+  desired_release_date DATE NOT NULL,
+  co_maker VARCHAR(150) NULL,
+  collateral_notes VARCHAR(500) NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+  submitted_at DATETIME NOT NULL,
+  review_notes VARCHAR(1000) NULL,
+  INDEX ix_applications_borrower (borrower_account_id),
+  INDEX ix_applications_status_date (status,submitted_at),
+  CONSTRAINT fk_applications_borrower FOREIGN KEY (borrower_account_id) REFERENCES user_accounts(id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS app_migrations (
+  migration_key VARCHAR(100) NOT NULL PRIMARY KEY,
+  completed_at DATETIME NOT NULL
+) ENGINE=InnoDB;
+
+-- Starter products are idempotent; a clean first app launch may customize them.
+INSERT INTO loan_products(id,name,interest_type,annual_interest_rate,processing_fee,minimum_amount,maximum_amount,collateral_required,grace_period_days,late_penalty_rate,is_active)
+VALUES
+('seed-personal','Personal Loan','Fixed',12,2,5000,100000,0,3,2,1),
+('seed-emergency','Emergency Loan','Fixed',10,1,2000,30000,0,2,2,1),
+('seed-salary','Salary Loan','Fixed',9,1,10000,250000,0,3,2,1)
+ON DUPLICATE KEY UPDATE name=VALUES(name);
+
+INSERT IGNORE INTO loan_product_terms(product_id,term_months) VALUES
+('seed-personal',6),('seed-personal',12),('seed-personal',18),('seed-personal',24),
+('seed-emergency',6),('seed-emergency',12),
+('seed-salary',6),('seed-salary',12),('seed-salary',18),('seed-salary',24);
+
+INSERT IGNORE INTO loan_product_documents(product_id,document_name) VALUES
+('seed-personal','Government ID'),('seed-personal','Proof of income'),('seed-personal','Proof of address'),
+('seed-emergency','Government ID'),('seed-emergency','Proof of income'),
+('seed-salary','Government ID'),('seed-salary','Certificate of employment'),('seed-salary','Recent payslips');
+
+-- No sample user is inserted. Launch the app and create the first Admin account.

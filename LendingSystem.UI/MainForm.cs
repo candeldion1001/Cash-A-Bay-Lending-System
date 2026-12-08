@@ -11,7 +11,7 @@ namespace LendingSystem.UI
         private readonly UserService users;
         private readonly BorrowerService borrowers;
         private readonly UserAccount currentUser;
-        private readonly LoanProductService products = new LoanProductService(new LoanProductXmlRepository());
+        private readonly LoanProductService products = new LoanProductService(new MySqlLoanProductRepository());
         private readonly LoanApplicationService applications;
 
         public MainForm() : this(new UserService(new DesignUserRepository()), new UserAccount
@@ -20,14 +20,14 @@ namespace LendingSystem.UI
         }) { }
 
         internal MainForm(UserService users, UserAccount currentUser)
-            : this(users, new BorrowerService(new BorrowerXmlRepository()), currentUser) { }
+            : this(users, new BorrowerService(new MySqlBorrowerRepository()), currentUser) { }
 
         internal MainForm(UserService users, BorrowerService borrowers, UserAccount currentUser)
         {
             this.users = users ?? throw new ArgumentNullException("users");
             this.borrowers = borrowers ?? throw new ArgumentNullException("borrowers");
             this.currentUser = currentUser ?? throw new ArgumentNullException("currentUser");
-            applications = new LoanApplicationService(new LoanApplicationXmlRepository(), products);
+            applications = new LoanApplicationService(new MySqlLoanApplicationRepository(), products);
             InitializeComponent();
             ConfigureForCurrentUser();
         }
