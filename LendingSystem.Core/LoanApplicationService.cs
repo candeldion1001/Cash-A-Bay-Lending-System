@@ -26,7 +26,6 @@ namespace LendingSystem.Core
         public LoanApplication Submit(LoanApplication application)
         {
             if (application == null) throw new ArgumentNullException("application");
-            if (String.IsNullOrWhiteSpace(application.BorrowerAccountId)) throw new ArgumentException("A borrower account is required.");
             if (String.IsNullOrWhiteSpace(application.BorrowerName)) throw new ArgumentException("A borrower name is required.");
             if (String.IsNullOrWhiteSpace(application.LoanProduct)) throw new ArgumentException("Choose a loan product.");
             if (application.RequestedAmount <= 0m || application.RequestedAmount > 1000000m) throw new ArgumentException("Enter an amount greater than zero and no more than ₱1,000,000.");

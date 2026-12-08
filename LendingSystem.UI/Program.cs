@@ -12,8 +12,16 @@ namespace LendingSystem.UI
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            var userService = new UserService(new UserXmlRepository());
-            Application.Run(new LoginForm(userService));
+            try
+            {
+                var userService = new UserService(new MySqlUserRepository());
+                Application.Run(new LoginForm(userService));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Cannot connect to the Cash-A-Bay MySQL database. Run database/cashabay_seed.sql in SQLyog and update the connection string in LendingSystem.UI App.config.\r\n\r\n" + ex.Message,
+                    "Database connection", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

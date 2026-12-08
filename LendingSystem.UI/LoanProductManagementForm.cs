@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
+using System.ComponentModel;
 using LendingSystem.Core;
 
 namespace LendingSystem.UI
@@ -10,8 +11,10 @@ namespace LendingSystem.UI
     {
         private readonly LoanProductService service;
         private string selectedId;
-        public LoanProductManagementForm() : this(new LoanProductService(new LendingSystem.Data.LoanProductXmlRepository())) { }
+        public LoanProductManagementForm() : this(CreateDefaultService()) { }
         internal LoanProductManagementForm(LoanProductService service){this.service=service;InitializeComponent();interestTypeBox.SelectedIndex=0;LoadProducts();}
+        private static LoanProductService CreateDefaultService(){return new LoanProductService(LicenseManager.UsageMode==LicenseUsageMode.Designtime?(ILoanProductRepository)new DesignProductRepository():new LendingSystem.Data.MySqlLoanProductRepository());}
+        private sealed class DesignProductRepository:ILoanProductRepository{private System.Collections.Generic.IList<LoanProduct> items=new System.Collections.Generic.List<LoanProduct>();public System.Collections.Generic.IList<LoanProduct> LoadAll(){return items.ToList();}public void SaveAll(System.Collections.Generic.IList<LoanProduct> products){items=products.ToList();}}
         private void LoadProducts(){productGrid.Rows.Clear();foreach(var p in service.GetProducts())productGrid.Rows.Add(p.Id,p.Name,p.InterestType,p.AnnualInterestRate.ToString("0.##"),p.ProcessingFee.ToString("0.##"),p.MinimumAmount.ToString("N2"),p.MaximumAmount.ToString("N2"),p.IsActive?"Active":"Inactive");}
         private void Grid_SelectionChanged(object sender,EventArgs e)
         {
