@@ -2,21 +2,34 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
+using LendingSystem.Core;
 
 namespace LendingSystem.UI
 {
     public partial class ModuleWorkspaceForm : Form
     {
         private readonly string moduleName;
+        private readonly LoanApplicationService applications;
+        private readonly BorrowerService borrowers;
+        private readonly LoanProductService products;
+        private readonly UserAccount currentUser;
         private List<object[]> sampleRows;
 
         public ModuleWorkspaceForm() : this("Loan Applications") { }
 
-        internal ModuleWorkspaceForm(string moduleName) : this(moduleName, null) { }
+        internal ModuleWorkspaceForm(string moduleName) : this(moduleName, null, null, null, null, null) { }
 
         internal ModuleWorkspaceForm(string moduleName, string borrowerName)
+            : this(moduleName, borrowerName, null, null, null, null) { }
+
+        internal ModuleWorkspaceForm(string moduleName, string borrowerName, LoanApplicationService applications,
+            BorrowerService borrowers, LoanProductService products, UserAccount currentUser)
         {
             this.moduleName = String.IsNullOrWhiteSpace(moduleName) ? "Workspace" : moduleName;
+            this.applications = applications;
+            this.borrowers = borrowers;
+            this.products = products;
+            this.currentUser = currentUser;
             InitializeComponent();
             ConfigureModule();
             LoadRows();
@@ -179,7 +192,7 @@ namespace LendingSystem.UI
         {
             if (moduleName == "Loan Applications" || moduleName == "My Loan Status")
             {
-                using (var form = new LoanApplicationWizardForm()) form.ShowDialog(this);
+                using (var form = new LoanApplicationWizardForm(applications, borrowers, products, currentUser)) form.ShowDialog(this);
             }
             else if (moduleName == "Payments and Receipts")
             {

@@ -35,8 +35,12 @@ namespace LendingSystem.UI
             if (product == null) return;
             termBox.Items.Clear(); foreach (var term in product.TermsMonths.OrderBy(x => x)) termBox.Items.Add(term + " months");
             if (termBox.Items.Count > 0) termBox.SelectedIndex = 0;
-            summaryLabel.Text = "Required documents: " + String.Join(", ", product.RequiredDocuments)
-                + (product.CollateralRequired ? "\r\nCollateral is required for this product." : "\r\nCollateral is not required.");
+            requiredDocumentsList.Items.Clear();
+            foreach (var document in product.RequiredDocuments) requiredDocumentsList.Items.Add(document);
+            if (requiredDocumentsList.Items.Count == 0)
+                requiredDocumentsList.Items.Add("No required documents are configured for this product.");
+            documentsNoteLabel.Text = (product.CollateralRequired ? "Collateral is required for this product. " : "Collateral is not required. ")
+                + "Document uploads and verification are not available yet.";
         }
 
         private void ConfigureBorrower()
@@ -61,8 +65,25 @@ namespace LendingSystem.UI
             if (steps.SelectedIndex < steps.TabCount - 1) steps.SelectedIndex++;
             RefreshSummary(); UpdateButtons();
         }
-        private void UpdateButtons() { backButton.Enabled = steps.SelectedIndex > 0; nextButton.Visible = steps.SelectedIndex < steps.TabCount - 1; submitButton.Visible = !nextButton.Visible; }
-        private void RefreshSummary() { summaryLabel.Text = "Borrower: " + (borrowerBox.Text ?? "") + "\r\nProduct: " + productBox.Text + "   Amount: ₱ " + amountBox.Text + "\r\nTerm: " + termBox.Text + "   Desired release: " + releaseDatePicker.Value.ToShortDateString(); }
+        private void UpdateButtons()
+        {
+            var isFinalStep = steps.SelectedIndex == steps.TabCount - 1;
+            backButton.Enabled = steps.SelectedIndex > 0;
+            nextButton.Visible = !isFinalStep;
+            submitButton.Visible = isFinalStep;
+            AcceptButton = isFinalStep ? submitButton : nextButton;
+        }
+        private void RefreshSummary()
+        {
+            var borrowerChoice = borrowerBox.SelectedItem as BorrowerChoice;
+            var borrowerName = borrowerChoice == null ? borrowerBox.Text : borrowerChoice.Profile.FullName;
+            summaryLabel.Text = "Borrower: " + borrowerName
+                + "\r\nProduct: " + productBox.Text + "    Requested amount: ₱ " + amountBox.Text
+                + "\r\nPurpose: " + purposeBox.Text
+                + "\r\nTerm: " + termBox.Text + "    Desired release: " + releaseDatePicker.Value.ToShortDateString()
+                + "\r\nCo-maker / guarantor: " + coMakerBox.Text
+                + "\r\nCollateral notes: " + collateralBox.Text;
+        }
         private void Submit_Click(object sender, EventArgs e)
         {
             if (service == null) { MessageBox.Show(this, "The application service is not configured.", "Unable to submit", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }

@@ -176,12 +176,12 @@ namespace LendingSystem.UI
 
         private void OpenModule(string moduleName)
         {
-            using (var form = new ModuleWorkspaceForm(moduleName)) form.ShowDialog(this);
+            using (var form = new ModuleWorkspaceForm(moduleName, null, applications, borrowers, products, currentUser)) form.ShowDialog(this);
         }
 
         private void OpenModule(string moduleName, string borrowerName)
         {
-            using (var form = new ModuleWorkspaceForm(moduleName, borrowerName)) form.ShowDialog(this);
+            using (var form = new ModuleWorkspaceForm(moduleName, borrowerName, applications, borrowers, products, currentUser)) form.ShowDialog(this);
         }
 
         private void DashboardButton_Click(object sender, EventArgs e)
