@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace LendingSystem.Core
 {
@@ -19,12 +20,14 @@ namespace LendingSystem.Core
         public string Status { get; set; }
         public DateTime SubmittedAt { get; set; }
         public string ReviewNotes { get; set; }
+        public List<string> DocumentsProvided { get; set; }
 
         public LoanApplication()
         {
             Id = Guid.NewGuid().ToString("N");
             Status = "Pending";
             SubmittedAt = DateTime.Now;
+            DocumentsProvided = new List<string>();
         }
     }
 }

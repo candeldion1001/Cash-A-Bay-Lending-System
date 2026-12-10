@@ -22,7 +22,11 @@ namespace LendingSystem.UI
 
         private void ConfigureProducts()
         {
-            if (products == null) return;
+            if (products == null)
+            {
+                documentsProvidedCombo.SetItems(new[] { "Government-issued ID", "Proof of income" });
+                return;
+            }
             productBox.Items.Clear();
             foreach (var product in products.GetProducts(true)) productBox.Items.Add(product.Name);
             if (productBox.Items.Count > 0) productBox.SelectedIndex = 0;
@@ -35,12 +39,12 @@ namespace LendingSystem.UI
             if (product == null) return;
             termBox.Items.Clear(); foreach (var term in product.TermsMonths.OrderBy(x => x)) termBox.Items.Add(term + " months");
             if (termBox.Items.Count > 0) termBox.SelectedIndex = 0;
-            requiredDocumentsList.Items.Clear();
-            foreach (var document in product.RequiredDocuments) requiredDocumentsList.Items.Add(document);
-            if (requiredDocumentsList.Items.Count == 0)
-                requiredDocumentsList.Items.Add("No required documents are configured for this product.");
-            documentsNoteLabel.Text = (product.CollateralRequired ? "Collateral is required for this product. " : "Collateral is not required. ")
-                + "Document uploads and verification are not available yet.";
+            documentsProvidedCombo.SetItems(product.RequiredDocuments);
+            var documentNote = (product.RequiredDocuments == null || product.RequiredDocuments.Count == 0)
+                ? "No required documents are configured for this product. "
+                : "Select the required documents you can provide. ";
+            documentsNoteLabel.Text = (product.CollateralRequired ? "Collateral is required. " : "Collateral is not required. ")
+                + documentNote + "Uploads and verification are not implemented yet.";
         }
 
         private void ConfigureBorrower()
@@ -95,13 +99,18 @@ namespace LendingSystem.UI
                 var application = service.Submit(new LoanApplication { BorrowerAccountId = borrowerId, BorrowerName = borrowerName,
                     LoanProduct = Convert.ToString(productBox.SelectedItem), RequestedAmount = Decimal.Parse(amountBox.Text), Purpose = purposeBox.Text,
                     TermMonths = Int32.Parse(Convert.ToString(termBox.SelectedItem).Split(' ')[0]), DesiredReleaseDate = releaseDatePicker.Value.Date,
-                    CoMaker = coMakerBox.Text, CollateralNotes = collateralBox.Text });
+                    CoMaker = coMakerBox.Text, CollateralNotes = collateralBox.Text,
+                    DocumentsProvided = documentsProvidedCombo.GetCheckedItems().ToList() });
                 MessageBox.Show(this, "Application " + application.Reference + " was submitted with Pending status.", "Application submitted", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 DialogResult = DialogResult.OK; Close();
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Check application details", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
-        private void Steps_SelectedIndexChanged(object sender, EventArgs e) { UpdateButtons(); }
+        private void Steps_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (steps.SelectedIndex == steps.TabCount - 1) RefreshSummary();
+            UpdateButtons();
+        }
         private sealed class BorrowerChoice { public BorrowerProfile Profile { get; private set; } public BorrowerChoice(BorrowerProfile profile) { Profile = profile; } public override string ToString() { return Profile.FullName; } }
     }
 }

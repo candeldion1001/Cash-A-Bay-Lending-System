@@ -10,7 +10,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.TextBox amountBox, purposeBox, coMakerBox, collateralBox;
         private System.Windows.Forms.DateTimePicker releaseDatePicker;
         private System.Windows.Forms.Label summaryLabel, documentsHeaderLabel, documentsNoteLabel;
-        private System.Windows.Forms.ListBox requiredDocumentsList;
+        private CheckedComboBox documentsProvidedCombo;
         private System.Windows.Forms.Button backButton, nextButton, submitButton, cancelButton;
 
         protected override void Dispose(bool disposing)
@@ -36,7 +36,7 @@ namespace LendingSystem.UI
             this.summaryLabel = new System.Windows.Forms.Label();
             this.documentsHeaderLabel = new System.Windows.Forms.Label();
             this.documentsNoteLabel = new System.Windows.Forms.Label();
-            this.requiredDocumentsList = new System.Windows.Forms.ListBox();
+            this.documentsProvidedCombo = new CheckedComboBox();
             this.backButton = new System.Windows.Forms.Button();
             this.nextButton = new System.Windows.Forms.Button();
             this.submitButton = new System.Windows.Forms.Button();
@@ -106,21 +106,19 @@ namespace LendingSystem.UI
             page3.Controls.Add(this.summaryLabel);
             var requiredHeader = new System.Windows.Forms.Label
             {
-                Text = "Required documents for this loan product",
+                Text = "Select required documents you can provide",
                 Location = new System.Drawing.Point(28, 230),
                 Size = new System.Drawing.Size(690, 26),
                 Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right,
                 Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold)
             };
             page3.Controls.Add(requiredHeader);
-            this.requiredDocumentsList.Location = new System.Drawing.Point(28, 265);
-            this.requiredDocumentsList.Size = new System.Drawing.Size(690, 125);
-            this.requiredDocumentsList.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
-            this.requiredDocumentsList.IntegralHeight = false;
-            this.requiredDocumentsList.Items.AddRange(new object[] { "Government-issued ID", "Proof of income" });
-            page3.Controls.Add(this.requiredDocumentsList);
-            this.documentsNoteLabel.Text = "Document uploads and verification are not available yet.";
-            this.documentsNoteLabel.Location = new System.Drawing.Point(28, 400);
+            this.documentsProvidedCombo.Location = new System.Drawing.Point(28, 265);
+            this.documentsProvidedCombo.Size = new System.Drawing.Size(690, 30);
+            this.documentsProvidedCombo.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            page3.Controls.Add(this.documentsProvidedCombo);
+            this.documentsNoteLabel.Text = "Check the documents you can provide. File uploads and verification are not implemented yet.";
+            this.documentsNoteLabel.Location = new System.Drawing.Point(28, 305);
             this.documentsNoteLabel.Size = new System.Drawing.Size(690, 36);
             this.documentsNoteLabel.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             this.documentsNoteLabel.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);

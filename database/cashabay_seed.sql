@@ -7,13 +7,13 @@ CREATE TABLE IF NOT EXISTS user_accounts (
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   username VARCHAR(50) NOT NULL UNIQUE,
   display_name VARCHAR(100) NOT NULL,
-  role VARCHAR(30) NOT NULL,
+  ROLE VARCHAR(30) NOT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   password_salt VARCHAR(128) NOT NULL,
   password_hash VARCHAR(128) NOT NULL,
   created_at DATETIME NOT NULL,
-  INDEX ix_users_role_active (role,is_active)
-) ENGINE=InnoDB;
+  INDEX ix_users_role_active (ROLE,is_active)
+) ENGINE=INNODB;
 
 CREATE TABLE IF NOT EXISTS borrowers (
   id VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS borrowers (
   archived_at DATETIME NULL,
   INDEX ix_borrowers_name (full_name),
   CONSTRAINT fk_borrowers_account FOREIGN KEY (account_id) REFERENCES user_accounts(id) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=INNODB;
 
 CREATE TABLE IF NOT EXISTS loan_products (
   id VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -78,6 +78,14 @@ CREATE TABLE IF NOT EXISTS loan_applications (
   INDEX ix_applications_borrower (borrower_account_id),
   INDEX ix_applications_status_date (status,submitted_at),
   CONSTRAINT fk_applications_borrower FOREIGN KEY (borrower_account_id) REFERENCES user_accounts(id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS loan_application_documents (
+  application_id VARCHAR(64) NOT NULL,
+  document_name VARCHAR(120) NOT NULL,
+  PRIMARY KEY (application_id,document_name),
+  CONSTRAINT fk_application_documents_application FOREIGN KEY (application_id)
+    REFERENCES loan_applications(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS app_migrations (
