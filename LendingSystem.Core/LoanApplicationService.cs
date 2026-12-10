@@ -30,9 +30,19 @@ namespace LendingSystem.Core
             if (String.IsNullOrWhiteSpace(application.LoanProduct)) throw new ArgumentException("Choose a loan product.");
             if (application.RequestedAmount <= 0m || application.RequestedAmount > 1000000m) throw new ArgumentException("Enter an amount greater than zero and no more than ₱1,000,000.");
             if (String.IsNullOrWhiteSpace(application.Purpose) || application.Purpose.Trim().Length < 5) throw new ArgumentException("Enter a loan purpose of at least five characters.");
-            if (application.TermMonths != 6 && application.TermMonths != 12 && application.TermMonths != 18 && application.TermMonths != 24) throw new ArgumentException("Choose a valid repayment term.");
+            if (products == null && application.TermMonths != 6 && application.TermMonths != 12
+                && application.TermMonths != 18 && application.TermMonths != 24)
+                throw new ArgumentException("Choose a valid repayment term.");
             if (application.DesiredReleaseDate.Date < DateTime.Today) throw new ArgumentException("Desired release date cannot be in the past.");
-            if (products != null) products.ValidateApplication(application.LoanProduct, application.RequestedAmount, application.TermMonths);
+            if (products != null)
+            {
+                products.ValidateApplication(application.LoanProduct, application.RequestedAmount, application.TermMonths);
+                var allowedDocuments = products.GetProducts(true)
+                    .First(product => product.Name == application.LoanProduct).RequiredDocuments;
+                if ((application.DocumentsProvided ?? new List<string>())
+                    .Except(allowedDocuments, StringComparer.OrdinalIgnoreCase).Any())
+                    throw new ArgumentException("Choose documents from the selected loan product's required-document list.");
+            }
             var list = repository.LoadAll();
             application.Id = String.IsNullOrWhiteSpace(application.Id) ? Guid.NewGuid().ToString("N") : application.Id;
             application.Reference = "APP-" + DateTime.Now.ToString("yyyyMMdd") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant();

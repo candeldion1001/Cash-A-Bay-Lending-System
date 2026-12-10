@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Forms;
 using LendingSystem.Core;
 
@@ -9,6 +10,14 @@ namespace LendingSystem.UI
         private readonly UserService users;
 
         internal string Username { get { return usernameBox.Text.Trim(); } }
+        private string FullName
+        {
+            get
+            {
+                return String.Join(" ", new[] { firstNameBox.Text, middleNameBox.Text, lastNameBox.Text }
+                    .Where(part => !String.IsNullOrWhiteSpace(part)).Select(part => part.Trim()));
+            }
+        }
 
         public BorrowerRegistrationForm()
         {
@@ -34,6 +43,12 @@ namespace LendingSystem.UI
                 return;
             }
 
+            if (String.IsNullOrWhiteSpace(firstNameBox.Text) || String.IsNullOrWhiteSpace(lastNameBox.Text))
+            {
+                statusLabel.Text = "Enter both a first name and a last name.";
+                return;
+            }
+
             if (passwordBox.Text != confirmBox.Text)
             {
                 statusLabel.Text = "The passwords do not match.";
@@ -44,7 +59,7 @@ namespace LendingSystem.UI
 
             try
             {
-                users.RegisterBorrower(usernameBox.Text, nameBox.Text, passwordBox.Text);
+                users.RegisterBorrower(usernameBox.Text, FullName, passwordBox.Text);
                 DialogResult = DialogResult.OK;
                 Close();
             }

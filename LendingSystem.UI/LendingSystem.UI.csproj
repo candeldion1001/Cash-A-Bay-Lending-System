@@ -101,6 +101,9 @@
     <Compile Include="LoanApplicationManagementForm.Designer.cs"><DependentUpon>LoanApplicationManagementForm.cs</DependentUpon></Compile>
     <Compile Include="LoanProductManagementForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="LoanProductManagementForm.Designer.cs"><DependentUpon>LoanProductManagementForm.cs</DependentUpon></Compile>
+    <Compile Include="LoanProductEditorForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="LoanProductEditorForm.Designer.cs"><DependentUpon>LoanProductEditorForm.cs</DependentUpon></Compile>
+    <Compile Include="CheckedComboBox.cs"><SubType>UserControl</SubType></Compile>
     <Compile Include="PaymentEntryForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="PaymentEntryForm.Designer.cs"><DependentUpon>PaymentEntryForm.cs</DependentUpon></Compile>
     <Compile Include="LoanCalculatorForm.cs"><SubType>Form</SubType></Compile>

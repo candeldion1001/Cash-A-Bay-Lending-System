@@ -68,7 +68,35 @@ namespace LendingSystem.Data
 
     public sealed class MySqlLoanApplicationRepository : ILoanApplicationRepository
     {
-        public IList<LoanApplication> LoadAll(){var rows=new List<LoanApplication>();using(var c=MySqlDatabase.Open())using(var q=new MySqlCommand("SELECT id,reference,borrower_account_id,borrower_name,loan_product,requested_amount,purpose,term_months,desired_release_date,co_maker,collateral_notes,status,submitted_at,review_notes FROM loan_applications",c))using(var r=q.ExecuteReader())while(r.Read())rows.Add(new LoanApplication{Id=r.GetString(0),Reference=r.GetString(1),BorrowerAccountId=r.IsDBNull(2)?null:r.GetString(2),BorrowerName=r.GetString(3),LoanProduct=r.GetString(4),RequestedAmount=r.GetDecimal(5),Purpose=r.GetString(6),TermMonths=r.GetInt32(7),DesiredReleaseDate=r.GetDateTime(8),CoMaker=r.IsDBNull(9)?null:r.GetString(9),CollateralNotes=r.IsDBNull(10)?null:r.GetString(10),Status=r.GetString(11),SubmittedAt=r.GetDateTime(12),ReviewNotes=r.IsDBNull(13)?null:r.GetString(13)});return rows;}
+        public IList<LoanApplication> LoadAll()
+        {
+            var rows = new List<LoanApplication>();
+            using (var c = MySqlDatabase.Open())
+            {
+                using (var q = new MySqlCommand("SELECT id,reference,borrower_account_id,borrower_name,loan_product,requested_amount,purpose,term_months,desired_release_date,co_maker,collateral_notes,status,submitted_at,review_notes FROM loan_applications", c))
+                using (var r = q.ExecuteReader())
+                    while (r.Read())
+                        rows.Add(new LoanApplication
+                        {
+                            Id = r.GetString(0), Reference = r.GetString(1), BorrowerAccountId = r.IsDBNull(2) ? null : r.GetString(2),
+                            BorrowerName = r.GetString(3), LoanProduct = r.GetString(4), RequestedAmount = r.GetDecimal(5),
+                            Purpose = r.GetString(6), TermMonths = r.GetInt32(7), DesiredReleaseDate = r.GetDateTime(8),
+                            CoMaker = r.IsDBNull(9) ? null : r.GetString(9), CollateralNotes = r.IsDBNull(10) ? null : r.GetString(10),
+                            Status = r.GetString(11), SubmittedAt = r.GetDateTime(12), ReviewNotes = r.IsDBNull(13) ? null : r.GetString(13)
+                        });
+
+                foreach (var application in rows)
+                {
+                    using (var q = new MySqlCommand("SELECT document_name FROM loan_application_documents WHERE application_id=@id ORDER BY document_name", c))
+                    {
+                        q.Parameters.AddWithValue("@id", application.Id);
+                        using (var r = q.ExecuteReader())
+                            while (r.Read()) application.DocumentsProvided.Add(r.GetString(0));
+                    }
+                }
+            }
+            return rows;
+        }
         public void SaveAll(IList<LoanApplication> apps)
         {
             using(var c=MySqlDatabase.Open())
@@ -93,6 +121,21 @@ namespace LendingSystem.Data
                         q.Parameters.AddWithValue("@submitted",a.SubmittedAt);
                         q.Parameters.AddWithValue("@notes",(object)a.ReviewNotes??DBNull.Value);
                         q.ExecuteNonQuery();
+                    }
+
+                    using(var q=new MySqlCommand("DELETE FROM loan_application_documents WHERE application_id=@id",c,tx))
+                    {
+                        q.Parameters.AddWithValue("@id",a.Id);
+                        q.ExecuteNonQuery();
+                    }
+                    foreach(var document in a.DocumentsProvided ?? new List<string>())
+                    {
+                        using(var q=new MySqlCommand("INSERT INTO loan_application_documents(application_id,document_name) VALUES(@id,@document)",c,tx))
+                        {
+                            q.Parameters.AddWithValue("@id",a.Id);
+                            q.Parameters.AddWithValue("@document",document);
+                            q.ExecuteNonQuery();
+                        }
                     }
                 }
 
