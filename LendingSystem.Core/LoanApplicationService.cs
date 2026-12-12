@@ -9,6 +9,7 @@ namespace LendingSystem.Core
         IList<LoanApplication> LoadAll();
         void SaveAll(IList<LoanApplication> applications);
         void SetDocumentVerification(string applicationId, string documentName, string status, string notes);
+        IDictionary<string, string> GetDocumentVerification(string applicationId);
         IList<string> GetStatusHistory(string applicationId);
         void AddStatusHistory(string applicationId, string previousStatus, string newStatus, string notes);
     }
@@ -69,6 +70,7 @@ namespace LendingSystem.Core
 
         public void VerifyDocument(string applicationId, string documentName, bool verified, string notes)
         { repository.SetDocumentVerification(applicationId, documentName, verified ? "Verified" : "Needs Attention", notes); }
+        public IDictionary<string, string> GetDocumentVerification(string applicationId) { return repository.GetDocumentVerification(applicationId); }
         public IList<string> GetStatusHistory(string applicationId) { return repository.GetStatusHistory(applicationId); }
     }
 }

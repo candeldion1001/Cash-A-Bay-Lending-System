@@ -43,16 +43,23 @@ namespace LendingSystem.UI
             using (var verify = new Button { Text = "Mark verified", Dock = DockStyle.Bottom, Height = 38 })
             using (var needsAttention = new Button { Text = "Needs attention", Dock = DockStyle.Bottom, Height = 38 })
             {
-                foreach (var name in application.DocumentsProvided) list.Items.Add(name);
-                verify.Click += (s, args) => SaveDocumentReview(id, Convert.ToString(list.SelectedItem), true, dialog);
-                needsAttention.Click += (s, args) => SaveDocumentReview(id, Convert.ToString(list.SelectedItem), false, dialog);
+                RefreshDocumentList(id, application.DocumentsProvided, list);
+                verify.Click += (s, args) => SaveDocumentReview(id, Convert.ToString(list.SelectedItem), true, dialog, application.DocumentsProvided, list);
+                needsAttention.Click += (s, args) => SaveDocumentReview(id, Convert.ToString(list.SelectedItem), false, dialog, application.DocumentsProvided, list);
                 dialog.Controls.Add(list); dialog.Controls.Add(needsAttention); dialog.Controls.Add(verify); dialog.ShowDialog(this);
             }
         }
-        private void SaveDocumentReview(string id, string document, bool verified, Form dialog)
+        private void RefreshDocumentList(string id, System.Collections.Generic.IList<string> documents, ListBox list)
+        {
+            var statuses = service.GetDocumentVerification(id); list.Items.Clear();
+            foreach (var name in documents) list.Items.Add(name + " — " + (statuses.ContainsKey(name) ? statuses[name] : "Pending"));
+            if (list.Items.Count > 0 && list.SelectedIndex < 0) list.SelectedIndex = 0;
+        }
+        private void SaveDocumentReview(string id, string document, bool verified, Form dialog, System.Collections.Generic.IList<string> documents, ListBox list)
         {
             if (String.IsNullOrEmpty(document)) { MessageBox.Show(dialog, "Select a document first."); return; }
-            try { service.VerifyDocument(id, document, verified, ""); MessageBox.Show(dialog, document + " marked " + (verified ? "Verified" : "Needs Attention") + "."); }
+            var name = document.Split(new[] { " — " }, StringSplitOptions.None)[0];
+            try { service.VerifyDocument(id, name, verified, ""); RefreshDocumentList(id, documents, list); MessageBox.Show(dialog, name + " marked " + (verified ? "Verified" : "Needs Attention") + "."); }
             catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "Document review", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
         private void History_Click(object sender, EventArgs e)
