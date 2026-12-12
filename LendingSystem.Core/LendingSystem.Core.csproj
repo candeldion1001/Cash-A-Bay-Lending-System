@@ -52,6 +52,7 @@
     <Compile Include="BorrowerService.cs" />
     <Compile Include="LoanApplication.cs" />
     <Compile Include="LoanApplicationService.cs" />
+    <Compile Include="LoanEvaluationService.cs" />
     <Compile Include="LoanProduct.cs" />
     <Compile Include="LoanProductService.cs" />
     <Compile Include="UserService.cs" />

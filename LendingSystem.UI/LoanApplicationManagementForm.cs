@@ -13,7 +13,9 @@ namespace LendingSystem.UI
         private readonly UserAccount currentUser;
         public LoanApplicationManagementForm() : this(null,null,null,null) { }
         internal LoanApplicationManagementForm(LoanApplicationService service,BorrowerService borrowers,LoanProductService products,UserAccount user)
-        { this.service=service;this.borrowers=borrowers;this.products=products;currentUser=user;InitializeComponent();LoadApplications(); }
+            : this(service, borrowers, products, user, false) { }
+        internal LoanApplicationManagementForm(LoanApplicationService service,BorrowerService borrowers,LoanProductService products,UserAccount user,bool creditReview)
+        { this.service=service;this.borrowers=borrowers;this.products=products;currentUser=user;InitializeComponent();if(creditReview){Text="Cash-A-Bay | Credit Review";foreach(var label in Controls.OfType<Label>()){if(label.Text=="Loan applications")label.Text="Credit review and approval";else if(label.Text=="Review submitted requests and record a decision.")label.Text="Select an application to review its assessment, history, and approval requirements.";}newButton.Visible=false;assessmentButton.Text="Review selected application";assessmentButton.Location=new System.Drawing.Point(850,108);assessmentButton.Size=new System.Drawing.Size(240,38);}LoadApplications(); }
         private void LoadApplications()
         {
             applicationGrid.Rows.Clear(); if(service==null)return;
@@ -26,9 +28,45 @@ namespace LendingSystem.UI
             if(applicationGrid.CurrentRow==null){MessageBox.Show(this,"Select an application first.","Loan applications",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
             var id=Convert.ToString(applicationGrid.CurrentRow.Cells[0].Value);var reference=Convert.ToString(applicationGrid.CurrentRow.Cells[1].Value);
             var status=Convert.ToString(statusBox.SelectedItem);var notes=notesBox.Text;
-            if(status=="Rejected"&&String.IsNullOrWhiteSpace(notes)){MessageBox.Show(this,"Enter a reason before rejecting the application.","Review decision",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
+            if((status=="Rejected"||status=="Approved with Conditions")&&String.IsNullOrWhiteSpace(notes)){MessageBox.Show(this,status=="Rejected"?"Enter a reason before rejecting the application.":"Enter the conditions for approval.","Review decision",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
+            var app = service.GetAll().FirstOrDefault(item => item.Id == id);
+            if (app == null) { MessageBox.Show(this,"The selected application could not be loaded.","Review decision"); return; }
+            var role = currentUser == null ? "" : currentUser.Role;
+            if(status=="Approved"||status=="Approved with Conditions")
+            {
+                if(app.RequestedAmount>50000m && app.Status!="Pending Level 2 Approval")
+                {
+                    if(!String.Equals(role,"Loan Officer",StringComparison.OrdinalIgnoreCase)){MessageBox.Show(this,"Applications above ₱50,000 require a Loan Officer recommendation first.","Approval workflow");return;}
+                    status="Pending Level 2 Approval"; notes="Level 1 recommendation by "+currentUser.DisplayName+": "+notes;
+                }
+                else if(app.RequestedAmount>50000m && !String.Equals(role,"Admin",StringComparison.OrdinalIgnoreCase))
+                {MessageBox.Show(this,"A high-value application at level 2 requires an Admin approver.","Approval workflow");return;}
+                else if(app.RequestedAmount<=50000m && !String.Equals(role,"Admin",StringComparison.OrdinalIgnoreCase) && !String.Equals(role,"Loan Officer",StringComparison.OrdinalIgnoreCase))
+                {MessageBox.Show(this,"Only a Loan Officer or Admin can approve this application.","Approval workflow");return;}
+            }
             try{service.UpdateStatus(id,status,notes);LoadApplications();MessageBox.Show(this,reference+" updated to "+status+".","Review saved",MessageBoxButtons.OK,MessageBoxIcon.Information);}
             catch(Exception ex){MessageBox.Show(this,ex.Message,"Could not update application",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+        }
+        private void Assessment_Click(object sender, EventArgs e)
+        {
+            var id = SelectedApplicationId();
+            if (String.IsNullOrEmpty(id)) { MessageBox.Show(this, "Select an application first."); return; }
+            var app = service.GetAll().FirstOrDefault(item => item.Id == id);
+            if (app == null) return;
+            var assessment = new LoanEvaluationService().Assess(app, service.GetAll());
+            using (var review = new Form { Text = "Credit review | " + app.BorrowerName, Width = 700, Height = 560, MinimumSize = new System.Drawing.Size(600, 480), StartPosition = FormStartPosition.CenterParent })
+            {
+                var summary = new Label { Text = "Preliminary score: " + assessment.Score + " / 850 — " + assessment.Rating + "\r\nExisting active or in-review applications: " + assessment.ExistingApplications + "\r\nSuggested authority: " + assessment.ApprovalLevelName, Location = new System.Drawing.Point(20, 18), Size = new System.Drawing.Size(640, 62), Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold) };
+                var factorTitle = new Label { Text = "Score factors", Location = new System.Drawing.Point(20, 92), AutoSize = true, Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold) };
+                var factors = new ListBox { Location = new System.Drawing.Point(20, 116), Size = new System.Drawing.Size(640, 110), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+                foreach (var factor in assessment.ScoreFactors) factors.Items.Add(factor);
+                var historyTitle = new Label { Text = "Prior application history", Location = new System.Drawing.Point(20, 240), AutoSize = true, Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold) };
+                var history = new ListBox { Location = new System.Drawing.Point(20, 264), Size = new System.Drawing.Size(640, 110), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
+                if (assessment.History.Count == 0) history.Items.Add("No previous applications are recorded for this borrower.");
+                else foreach (var item in assessment.History) history.Items.Add(item);
+                var limitation = new Label { Text = assessment.Limitation, Location = new System.Drawing.Point(20, 390), Size = new System.Drawing.Size(640, 95), Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, ForeColor = System.Drawing.Color.DarkRed };
+                review.Controls.Add(summary); review.Controls.Add(factorTitle); review.Controls.Add(factors); review.Controls.Add(historyTitle); review.Controls.Add(history); review.Controls.Add(limitation); review.ShowDialog(this);
+            }
         }
         private string SelectedApplicationId()
         { return applicationGrid.CurrentRow == null ? null : Convert.ToString(applicationGrid.CurrentRow.Cells[0].Value); }

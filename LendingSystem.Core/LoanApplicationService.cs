@@ -59,8 +59,10 @@ namespace LendingSystem.Core
 
         public void UpdateStatus(string id, string status, string notes)
         {
-            var valid = new[] { "Under Review", "Approved", "Rejected", "Cancelled", "Released" };
+            var valid = new[] { "Under Review", "Pending Level 2 Approval", "Approved", "Approved with Conditions", "Rejected", "Cancelled", "Released" };
             if (!valid.Contains(status)) throw new ArgumentException("Choose a valid application status.");
+            if ((status == "Rejected" || status == "Approved with Conditions") && String.IsNullOrWhiteSpace(notes))
+                throw new ArgumentException(status == "Rejected" ? "A rejection reason is required." : "Approval conditions are required.");
             var all = repository.LoadAll(); var application = all.FirstOrDefault(a => a.Id == id);
             if (application == null) throw new InvalidOperationException("The selected application no longer exists.");
             var previous = application.Status;
