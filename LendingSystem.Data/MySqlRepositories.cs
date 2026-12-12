@@ -87,7 +87,7 @@ namespace LendingSystem.Data
 
                 foreach (var application in rows)
                 {
-                    using (var q = new MySqlCommand("SELECT document_name FROM loan_application_documents WHERE application_id=@id ORDER BY document_name", c))
+                        using (var q = new MySqlCommand("SELECT document_name FROM loan_application_documents WHERE application_id=@id ORDER BY document_name", c))
                     {
                         q.Parameters.AddWithValue("@id", application.Id);
                         using (var r = q.ExecuteReader())
@@ -96,6 +96,36 @@ namespace LendingSystem.Data
                 }
             }
             return rows;
+        }
+
+        public void SetDocumentVerification(string applicationId, string documentName, string status, string notes)
+        {
+            using (var c = MySqlDatabase.Open())
+            using (var q = new MySqlCommand("INSERT INTO loan_application_document_reviews(application_id,document_name,verification_status,verification_notes,verified_at) VALUES(@id,@name,@status,@notes,NOW()) ON DUPLICATE KEY UPDATE verification_status=VALUES(verification_status),verification_notes=VALUES(verification_notes),verified_at=NOW()", c))
+            {
+                q.Parameters.AddWithValue("@status", status); q.Parameters.AddWithValue("@notes", (object)notes ?? DBNull.Value);
+                q.Parameters.AddWithValue("@id", applicationId); q.Parameters.AddWithValue("@name", documentName);
+                q.ExecuteNonQuery();
+            }
+        }
+        public IList<string> GetStatusHistory(string applicationId)
+        {
+            var result = new List<string>();
+            using (var c = MySqlDatabase.Open()) using (var q = new MySqlCommand("SELECT previous_status,new_status,changed_at,notes FROM loan_application_status_history WHERE application_id=@id ORDER BY changed_at", c))
+            { q.Parameters.AddWithValue("@id", applicationId); using (var r = q.ExecuteReader()) while (r.Read()) result.Add(String.Format("{0:g}  {1} → {2}{3}", r.GetDateTime(2), r.IsDBNull(0) ? "New" : r.GetString(0), r.GetString(1), r.IsDBNull(3) ? "" : " — " + r.GetString(3))); }
+            return result;
+        }
+        public IDictionary<string, string> GetDocumentVerification(string applicationId)
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (var c = MySqlDatabase.Open()) using (var q = new MySqlCommand("SELECT d.document_name,COALESCE(v.verification_status,'Pending') FROM loan_application_documents d LEFT JOIN loan_application_document_reviews v ON v.application_id=d.application_id AND v.document_name=d.document_name WHERE d.application_id=@id ORDER BY d.document_name", c))
+            { q.Parameters.AddWithValue("@id", applicationId); using (var r = q.ExecuteReader()) while (r.Read()) result[r.GetString(0)] = r.GetString(1); }
+            return result;
+        }
+        public void AddStatusHistory(string applicationId, string previousStatus, string newStatus, string notes)
+        {
+            using (var c = MySqlDatabase.Open()) using (var q = new MySqlCommand("INSERT INTO loan_application_status_history(application_id,previous_status,new_status,changed_at,notes) VALUES(@id,@previous,@next,NOW(),@notes)", c))
+            { q.Parameters.AddWithValue("@id", applicationId); q.Parameters.AddWithValue("@previous", (object)previousStatus ?? DBNull.Value); q.Parameters.AddWithValue("@next", newStatus); q.Parameters.AddWithValue("@notes", (object)notes ?? DBNull.Value); q.ExecuteNonQuery(); }
         }
         public void SaveAll(IList<LoanApplication> apps)
         {
@@ -123,14 +153,9 @@ namespace LendingSystem.Data
                         q.ExecuteNonQuery();
                     }
 
-                    using(var q=new MySqlCommand("DELETE FROM loan_application_documents WHERE application_id=@id",c,tx))
-                    {
-                        q.Parameters.AddWithValue("@id",a.Id);
-                        q.ExecuteNonQuery();
-                    }
                     foreach(var document in a.DocumentsProvided ?? new List<string>())
                     {
-                        using(var q=new MySqlCommand("INSERT INTO loan_application_documents(application_id,document_name) VALUES(@id,@document)",c,tx))
+                        using(var q=new MySqlCommand("INSERT IGNORE INTO loan_application_documents(application_id,document_name) VALUES(@id,@document)",c,tx))
                         {
                             q.Parameters.AddWithValue("@id",a.Id);
                             q.Parameters.AddWithValue("@document",document);

@@ -8,6 +8,10 @@ namespace LendingSystem.Core
     {
         IList<LoanApplication> LoadAll();
         void SaveAll(IList<LoanApplication> applications);
+        void SetDocumentVerification(string applicationId, string documentName, string status, string notes);
+        IDictionary<string, string> GetDocumentVerification(string applicationId);
+        IList<string> GetStatusHistory(string applicationId);
+        void AddStatusHistory(string applicationId, string previousStatus, string newStatus, string notes);
     }
 
     public sealed class LoanApplicationService
@@ -49,16 +53,24 @@ namespace LendingSystem.Core
             application.BorrowerName = application.BorrowerName.Trim(); application.Purpose = application.Purpose.Trim();
             application.CoMaker = (application.CoMaker ?? String.Empty).Trim(); application.CollateralNotes = (application.CollateralNotes ?? String.Empty).Trim();
             application.Status = "Pending"; application.SubmittedAt = DateTime.Now; list.Add(application); repository.SaveAll(list);
+            repository.AddStatusHistory(application.Id, null, "Pending", "Application submitted.");
             return application;
         }
 
         public void UpdateStatus(string id, string status, string notes)
         {
-            var valid = new[] { "Under Review", "Approved", "Rejected", "Cancelled" };
+            var valid = new[] { "Under Review", "Approved", "Rejected", "Cancelled", "Released" };
             if (!valid.Contains(status)) throw new ArgumentException("Choose a valid application status.");
             var all = repository.LoadAll(); var application = all.FirstOrDefault(a => a.Id == id);
             if (application == null) throw new InvalidOperationException("The selected application no longer exists.");
+            var previous = application.Status;
             application.Status = status; application.ReviewNotes = (notes ?? String.Empty).Trim(); repository.SaveAll(all);
+            repository.AddStatusHistory(application.Id, previous, status, application.ReviewNotes);
         }
+
+        public void VerifyDocument(string applicationId, string documentName, bool verified, string notes)
+        { repository.SetDocumentVerification(applicationId, documentName, verified ? "Verified" : "Needs Attention", notes); }
+        public IDictionary<string, string> GetDocumentVerification(string applicationId) { return repository.GetDocumentVerification(applicationId); }
+        public IList<string> GetStatusHistory(string applicationId) { return repository.GetStatusHistory(applicationId); }
     }
 }

@@ -88,6 +88,29 @@ CREATE TABLE IF NOT EXISTS loan_application_documents (
     REFERENCES loan_applications(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS loan_application_document_reviews (
+  application_id VARCHAR(64) NOT NULL,
+  document_name VARCHAR(120) NOT NULL,
+  verification_status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+  verification_notes VARCHAR(500) NULL,
+  verified_at DATETIME NULL,
+  PRIMARY KEY (application_id,document_name),
+  CONSTRAINT fk_application_document_review FOREIGN KEY (application_id,document_name)
+    REFERENCES loan_application_documents(application_id,document_name) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS loan_application_status_history (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  application_id VARCHAR(64) NOT NULL,
+  previous_status VARCHAR(30) NULL,
+  new_status VARCHAR(30) NOT NULL,
+  changed_at DATETIME NOT NULL,
+  notes VARCHAR(1000) NULL,
+  INDEX ix_application_history (application_id,changed_at),
+  CONSTRAINT fk_application_status_history FOREIGN KEY (application_id)
+    REFERENCES loan_applications(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS app_migrations (
   migration_key VARCHAR(100) NOT NULL PRIMARY KEY,
   completed_at DATETIME NOT NULL
