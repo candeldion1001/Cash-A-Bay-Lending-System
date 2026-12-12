@@ -155,7 +155,11 @@ namespace LendingSystem.UI
         {
             using (var form = new LoanProductManagementForm(products)) form.ShowDialog(this);
         }
-        private void CreditReviewButton_Click(object sender, EventArgs e) { OpenModule("Credit Review"); }
+        private void CreditReviewButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new LoanApplicationManagementForm(applications, borrowers, products, currentUser, true))
+                form.ShowDialog(this);
+        }
         private void PortfolioButton_Click(object sender, EventArgs e) { OpenModule("Loan Portfolio"); }
         private void DisbursementsButton_Click(object sender, EventArgs e) { OpenModule("Disbursements"); }
         private void PaymentsButton_Click(object sender, EventArgs e) { OpenModule("Payments and Receipts"); }
@@ -171,7 +175,7 @@ namespace LendingSystem.UI
 
         private void CalculatorButton_Click(object sender, EventArgs e)
         {
-            using (var form = new LoanCalculatorForm()) form.ShowDialog(this);
+            using (var form = new LoanCalculatorForm(products)) form.ShowDialog(this);
         }
 
         private void OpenModule(string moduleName)
