@@ -30,4 +30,24 @@ namespace LendingSystem.Core
             DocumentsProvided = new List<string>();
         }
     }
+
+    [Serializable]
+    public class LoanDisbursement
+    {
+        public string Id { get; set; }
+        public string Reference { get; set; }
+        public string ApplicationId { get; set; }
+        public string ApplicationReference { get; set; }
+        public string BorrowerName { get; set; }
+        public string LoanProduct { get; set; }
+        public string InterestType { get; set; }
+        public decimal Principal { get; set; }
+        public decimal AnnualInterestRate { get; set; }
+        public decimal ServiceCharge { get; set; }
+        public decimal MonthlyInstallment { get; set; }
+        public decimal TotalPayable { get; set; }
+        public int TermMonths { get; set; }
+        public DateTime DisbursedAt { get; set; }
+        public string RecordedBy { get; set; }
+    }
 }

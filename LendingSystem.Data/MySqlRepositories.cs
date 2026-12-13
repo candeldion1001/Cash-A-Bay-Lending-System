@@ -127,6 +127,62 @@ namespace LendingSystem.Data
             using (var c = MySqlDatabase.Open()) using (var q = new MySqlCommand("INSERT INTO loan_application_status_history(application_id,previous_status,new_status,changed_at,notes) VALUES(@id,@previous,@next,NOW(),@notes)", c))
             { q.Parameters.AddWithValue("@id", applicationId); q.Parameters.AddWithValue("@previous", (object)previousStatus ?? DBNull.Value); q.Parameters.AddWithValue("@next", newStatus); q.Parameters.AddWithValue("@notes", (object)notes ?? DBNull.Value); q.ExecuteNonQuery(); }
         }
+        public IList<LoanDisbursement> GetDisbursements()
+        {
+            var rows = new List<LoanDisbursement>();
+            using (var c = MySqlDatabase.Open())
+            using (var q = new MySqlCommand("SELECT id,reference,application_id,application_reference,borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by FROM loan_disbursements ORDER BY disbursed_at DESC", c))
+            using (var r = q.ExecuteReader())
+                while (r.Read()) rows.Add(new LoanDisbursement
+                {
+                    Id = r.GetString(0), Reference = r.GetString(1), ApplicationId = r.GetString(2),
+                    ApplicationReference = r.GetString(3), BorrowerName = r.GetString(4), LoanProduct = r.GetString(5), InterestType = r.GetString(6),
+                    Principal = r.GetDecimal(7), AnnualInterestRate = r.GetDecimal(8), ServiceCharge = r.GetDecimal(9),
+                    MonthlyInstallment = r.GetDecimal(10), TotalPayable = r.GetDecimal(11), TermMonths = r.GetInt32(12),
+                    DisbursedAt = r.GetDateTime(13), RecordedBy = r.GetString(14)
+                });
+            return rows;
+        }
+        public void RecordDisbursement(LoanDisbursement disbursement, string previousStatus, string notes)
+        {
+            using (var c = MySqlDatabase.Open())
+            using (var tx = c.BeginTransaction())
+            {
+                string currentStatus;
+                using (var q = new MySqlCommand("SELECT status FROM loan_applications WHERE id=@id FOR UPDATE", c, tx))
+                {
+                    q.Parameters.AddWithValue("@id", disbursement.ApplicationId);
+                    var value = q.ExecuteScalar();
+                    if (value == null || value == DBNull.Value) throw new InvalidOperationException("The loan application no longer exists.");
+                    currentStatus = Convert.ToString(value);
+                }
+                if ((currentStatus != "Approved" && currentStatus != "Approved with Conditions") || currentStatus != previousStatus)
+                    throw new InvalidOperationException("The application's approval changed. Refresh the disbursement list and prepare the release again.");
+                using (var q = new MySqlCommand("INSERT INTO loan_disbursements(id,reference,application_id,application_reference,borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by) VALUES(@id,@reference,@application,@appref,@borrower,@product,@interesttype,@principal,@rate,@fee,@monthly,@total,@term,@date,@staff)", c, tx))
+                {
+                    q.Parameters.AddWithValue("@id", disbursement.Id); q.Parameters.AddWithValue("@reference", disbursement.Reference);
+                    q.Parameters.AddWithValue("@application", disbursement.ApplicationId); q.Parameters.AddWithValue("@appref", disbursement.ApplicationReference);
+                    q.Parameters.AddWithValue("@borrower", disbursement.BorrowerName); q.Parameters.AddWithValue("@product", disbursement.LoanProduct);
+                    q.Parameters.AddWithValue("@interesttype", disbursement.InterestType);
+                    q.Parameters.AddWithValue("@principal", disbursement.Principal); q.Parameters.AddWithValue("@rate", disbursement.AnnualInterestRate);
+                    q.Parameters.AddWithValue("@fee", disbursement.ServiceCharge); q.Parameters.AddWithValue("@monthly", disbursement.MonthlyInstallment);
+                    q.Parameters.AddWithValue("@total", disbursement.TotalPayable);
+                    q.Parameters.AddWithValue("@term", disbursement.TermMonths); q.Parameters.AddWithValue("@date", disbursement.DisbursedAt);
+                    q.Parameters.AddWithValue("@staff", disbursement.RecordedBy); q.ExecuteNonQuery();
+                }
+                using (var q = new MySqlCommand("UPDATE loan_applications SET status='Active' WHERE id=@id AND status=@previous", c, tx))
+                {
+                    q.Parameters.AddWithValue("@id", disbursement.ApplicationId); q.Parameters.AddWithValue("@previous", previousStatus);
+                    if (q.ExecuteNonQuery() != 1) throw new InvalidOperationException("The application status changed before release could be saved.");
+                }
+                using (var q = new MySqlCommand("INSERT INTO loan_application_status_history(application_id,previous_status,new_status,changed_at,notes) VALUES(@id,@previous,'Active',NOW(),@notes)", c, tx))
+                {
+                    q.Parameters.AddWithValue("@id", disbursement.ApplicationId); q.Parameters.AddWithValue("@previous", previousStatus);
+                    q.Parameters.AddWithValue("@notes", notes); q.ExecuteNonQuery();
+                }
+                tx.Commit();
+            }
+        }
         public void SaveAll(IList<LoanApplication> apps)
         {
             using(var c=MySqlDatabase.Open())
@@ -164,6 +220,92 @@ namespace LendingSystem.Data
                     }
                 }
 
+                tx.Commit();
+            }
+        }
+    }
+
+    public sealed class MySqlPaymentRepository : IPaymentRepository
+    {
+        public IList<PaymentRecord> GetForBorrower(string accountId)
+        {
+            return Load("a.borrower_account_id=@owner", "@owner", accountId);
+        }
+
+        public IList<PaymentRecord> GetForApplication(string applicationId)
+        {
+            return Load("p.loan_application_id=@application", "@application", applicationId);
+        }
+
+        private static IList<PaymentRecord> Load(string filter, string parameter, string value)
+        {
+            var rows = new List<PaymentRecord>();
+            var sql = "SELECT p.id,p.reference,p.loan_application_id,a.reference,a.borrower_name,p.amount,p.payment_method,p.paid_at,p.recorded_by FROM loan_payments p JOIN loan_applications a ON a.id=p.loan_application_id WHERE " + filter + " ORDER BY p.paid_at DESC";
+            using (var c = MySqlDatabase.Open())
+            using (var q = new MySqlCommand(sql, c))
+            {
+                q.Parameters.AddWithValue(parameter, value);
+                using (var r = q.ExecuteReader())
+                    while (r.Read()) rows.Add(new PaymentRecord
+                    {
+                        Id = r.GetString(0), Reference = r.GetString(1), LoanApplicationId = r.GetString(2),
+                        LoanReference = r.GetString(3), BorrowerName = r.GetString(4), Amount = r.GetDecimal(5),
+                        Method = r.GetString(6), PaidAt = r.GetDateTime(7), RecordedBy = r.GetString(8)
+                    });
+            }
+            return rows;
+        }
+
+        public decimal GetTotalPaid(string applicationId)
+        {
+            using (var c = MySqlDatabase.Open())
+            using (var q = new MySqlCommand("SELECT COALESCE(SUM(amount),0) FROM loan_payments WHERE loan_application_id=@application", c))
+            {
+                q.Parameters.AddWithValue("@application", applicationId);
+                return Convert.ToDecimal(q.ExecuteScalar());
+            }
+        }
+
+        public decimal GetLoanTotalPayable(string applicationId, decimal calculatedFallback)
+        {
+            using (var c = MySqlDatabase.Open())
+            using (var q = new MySqlCommand("SELECT total_payable FROM loan_disbursements WHERE application_id=@application LIMIT 1", c))
+            {
+                q.Parameters.AddWithValue("@application", applicationId);
+                var value = q.ExecuteScalar();
+                return value == null || value == DBNull.Value ? calculatedFallback : Convert.ToDecimal(value);
+            }
+        }
+
+        public void Record(PaymentRecord payment, decimal totalPayable)
+        {
+            using (var c = MySqlDatabase.Open())
+            using (var tx = c.BeginTransaction())
+            {
+                string status;
+                using (var q = new MySqlCommand("SELECT status FROM loan_applications WHERE id=@application FOR UPDATE", c, tx))
+                {
+                    q.Parameters.AddWithValue("@application", payment.LoanApplicationId);
+                    var result = q.ExecuteScalar();
+                    if (result == null || result == DBNull.Value) throw new InvalidOperationException("The selected loan no longer exists.");
+                    status = Convert.ToString(result);
+                }
+                if (status != "Active") throw new InvalidOperationException("Payments can only be posted to an active loan.");
+                decimal alreadyPaid;
+                using (var q = new MySqlCommand("SELECT COALESCE(SUM(amount),0) FROM loan_payments WHERE loan_application_id=@application", c, tx))
+                {
+                    q.Parameters.AddWithValue("@application", payment.LoanApplicationId);
+                    alreadyPaid = Convert.ToDecimal(q.ExecuteScalar());
+                }
+                if (payment.Amount > totalPayable - alreadyPaid)
+                    throw new InvalidOperationException("The remaining balance changed. Refresh the payment and enter an amount no greater than " + Math.Max(0m, totalPayable - alreadyPaid).ToString("C2") + ".");
+                using (var q = new MySqlCommand("INSERT INTO loan_payments(id,reference,loan_application_id,amount,payment_method,paid_at,recorded_by) VALUES(@id,@reference,@application,@amount,@method,@paid,@staff)", c, tx))
+                {
+                    q.Parameters.AddWithValue("@id", payment.Id); q.Parameters.AddWithValue("@reference", payment.Reference);
+                    q.Parameters.AddWithValue("@application", payment.LoanApplicationId); q.Parameters.AddWithValue("@amount", payment.Amount);
+                    q.Parameters.AddWithValue("@method", payment.Method); q.Parameters.AddWithValue("@paid", payment.PaidAt);
+                    q.Parameters.AddWithValue("@staff", payment.RecordedBy); q.ExecuteNonQuery();
+                }
                 tx.Commit();
             }
         }

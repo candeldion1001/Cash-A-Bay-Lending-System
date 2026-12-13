@@ -13,6 +13,7 @@ namespace LendingSystem.UI
         private readonly BorrowerService borrowers;
         private readonly LoanProductService products;
         private readonly UserAccount currentUser;
+        private readonly PaymentService payments;
         private List<object[]> sampleRows;
 
         public ModuleWorkspaceForm() : this("Loan Applications") { }
@@ -24,12 +25,17 @@ namespace LendingSystem.UI
 
         internal ModuleWorkspaceForm(string moduleName, string borrowerName, LoanApplicationService applications,
             BorrowerService borrowers, LoanProductService products, UserAccount currentUser)
+            : this(moduleName, borrowerName, applications, borrowers, products, currentUser, null) { }
+
+        internal ModuleWorkspaceForm(string moduleName, string borrowerName, LoanApplicationService applications,
+            BorrowerService borrowers, LoanProductService products, UserAccount currentUser, PaymentService payments)
         {
             this.moduleName = String.IsNullOrWhiteSpace(moduleName) ? "Workspace" : moduleName;
             this.applications = applications;
             this.borrowers = borrowers;
             this.products = products;
             this.currentUser = currentUser;
+            this.payments = payments;
             InitializeComponent();
             ConfigureModule();
             LoadRows();
@@ -85,8 +91,8 @@ namespace LendingSystem.UI
                     primaryButton.Text = "Edit settings"; secondaryButton.Text = "Manage products"; tertiaryButton.Text = "View audit log";
                     break;
                 case "My Loan Status":
-                    subtitleLabel.Text = "View your application and loan status. Sample UI data only.";
-                    primaryButton.Text = "Apply for a loan"; secondaryButton.Text = "View details"; tertiaryButton.Text = "Payment history";
+                    subtitleLabel.Text = "View the latest saved status of your own loan applications.";
+                    primaryButton.Text = "Refresh"; secondaryButton.Text = "View details"; tertiaryButton.Text = "Payment history";
                     break;
                 case "Payment History":
                     subtitleLabel.Text = "Review posted payments and receipt references. Sample UI data only.";
@@ -101,9 +107,17 @@ namespace LendingSystem.UI
 
         private void LoadRows()
         {
-            sampleRows = CreateSampleRows(moduleName);
+            var liveBorrowerLoans = moduleName == "My Loan Status" && applications != null && currentUser != null;
+            sampleRows = liveBorrowerLoans
+                ? applications.GetForBorrower(currentUser.Id).Select(a => new object[]
+                {
+                    a.Reference, a.BorrowerName, a.LoanProduct, a.RequestedAmount.ToString("C2"), a.Status, a.SubmittedAt.ToString("g")
+                }).ToList()
+                : CreateSampleRows(moduleName);
             ApplyFilter();
-            statusLabel.Text = sampleRows.Count + " sample records. Changes are not saved.";
+            statusLabel.Text = liveBorrowerLoans
+                ? sampleRows.Count + " of your loan applications. Status is loaded from the database."
+                : sampleRows.Count + " sample records. Changes are not saved.";
         }
 
         private static List<object[]> CreateSampleRows(string module)
@@ -182,7 +196,9 @@ namespace LendingSystem.UI
                 (String.IsNullOrEmpty(query) || String.Join(" ", r).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
                 && (status == "All statuses" || String.Equals(Convert.ToString(r[4]), status, StringComparison.OrdinalIgnoreCase))))
                 recordGrid.Rows.Add(row);
-            statusLabel.Text = recordGrid.Rows.Count + " sample records shown. Changes are not saved.";
+            statusLabel.Text = moduleName == "My Loan Status" && currentUser != null
+                ? recordGrid.Rows.Count + " of your loan applications shown. Status is loaded from the database."
+                : recordGrid.Rows.Count + " sample records shown. Changes are not saved.";
         }
 
         private void SearchBox_TextChanged(object sender, EventArgs e) { ApplyFilter(); }
@@ -190,23 +206,127 @@ namespace LendingSystem.UI
 
         private void PrimaryButton_Click(object sender, EventArgs e)
         {
-            if (moduleName == "Loan Applications" || moduleName == "My Loan Status")
+            if (moduleName == "My Loan Status")
+            {
+                LoadRows();
+            }
+            else if (moduleName == "Loan Applications")
             {
                 using (var form = new LoanApplicationWizardForm(applications, borrowers, products, currentUser)) form.ShowDialog(this);
             }
             else if (moduleName == "Payments and Receipts")
             {
-                using (var form = new PaymentEntryForm()) form.ShowDialog(this);
+                using (var form = new PaymentEntryForm(payments, applications, currentUser)) form.ShowDialog(this);
             }
             else ShowPlaceholder(primaryButton.Text);
         }
 
-        private void SecondaryButton_Click(object sender, EventArgs e) { ShowPlaceholder(secondaryButton.Text); }
-        private void TertiaryButton_Click(object sender, EventArgs e) { ShowPlaceholder(tertiaryButton.Text); }
+        private void SecondaryButton_Click(object sender, EventArgs e)
+        {
+            if (moduleName == "My Loan Status") { ShowBorrowerLoanDetails(); return; }
+            ShowPlaceholder(secondaryButton.Text);
+        }
+
+        private void TertiaryButton_Click(object sender, EventArgs e)
+        {
+            if (moduleName == "My Loan Status") { ShowBorrowerPaymentHistory(); return; }
+            ShowPlaceholder(tertiaryButton.Text);
+        }
 
         private void Grid_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0) ShowPlaceholder("View record");
+            if (e.RowIndex < 0) return;
+            if (moduleName == "My Loan Status") ShowBorrowerLoanDetails();
+            else ShowPlaceholder("View record");
+        }
+
+        private LoanApplication GetSelectedBorrowerApplication()
+        {
+            if (applications == null || currentUser == null)
+            {
+                MessageBox.Show(this, "Borrower loan records are not available in this preview.", "Loan details", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return null;
+            }
+            var reference = recordGrid.CurrentRow == null ? null : Convert.ToString(recordGrid.CurrentRow.Cells[0].Value);
+            if (String.IsNullOrWhiteSpace(reference)) return null;
+            // Resolve the selected reference against this signed-in borrower's records, never the full application list.
+            return applications.GetForBorrower(currentUser.Id).FirstOrDefault(a => a.Reference == reference);
+        }
+
+        private void ShowBorrowerLoanDetails()
+        {
+            var application = GetSelectedBorrowerApplication();
+            if (application == null)
+            {
+                MessageBox.Show(this, "Select one of your loan applications first.", "Loan details", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var details = new System.Text.StringBuilder();
+            details.AppendLine("APPLICATION");
+            details.AppendLine("Reference: " + application.Reference);
+            details.AppendLine("Status: " + application.Status);
+            details.AppendLine("Submitted: " + application.SubmittedAt.ToString("f"));
+            details.AppendLine("Desired release date: " + application.DesiredReleaseDate.ToString("d"));
+            details.AppendLine(); details.AppendLine("LOAN DETAILS");
+            details.AppendLine("Product: " + application.LoanProduct);
+            details.AppendLine("Requested amount: " + application.RequestedAmount.ToString("C2"));
+            details.AppendLine("Repayment term: " + application.TermMonths + " months");
+            details.AppendLine("Purpose: " + application.Purpose);
+            details.AppendLine("Co-maker: " + (String.IsNullOrWhiteSpace(application.CoMaker) ? "Not provided" : application.CoMaker));
+            details.AppendLine("Collateral: " + (String.IsNullOrWhiteSpace(application.CollateralNotes) ? "Not provided" : application.CollateralNotes));
+            details.AppendLine(); details.AppendLine("DOCUMENTS YOU SAID YOU CAN PROVIDE");
+            var verification = applications.GetDocumentVerification(application.Id);
+            if (application.DocumentsProvided == null || application.DocumentsProvided.Count == 0) details.AppendLine("No documents were selected.");
+            else foreach (var document in application.DocumentsProvided)
+                details.AppendLine("- " + document + " — " + (verification.ContainsKey(document) ? verification[document] : "Pending verification"));
+            details.AppendLine(); details.AppendLine("REVIEW NOTES");
+            details.AppendLine(String.IsNullOrWhiteSpace(application.ReviewNotes) ? "No review notes." : application.ReviewNotes);
+            details.AppendLine(); details.AppendLine("STATUS HISTORY");
+            var history = applications.GetStatusHistory(application.Id);
+            if (history.Count == 0) details.AppendLine("No status history is available.");
+            else foreach (var entry in history) details.AppendLine(entry);
+            ShowBorrowerTextDialog("Loan details | " + application.Reference, details.ToString());
+        }
+
+        private void ShowBorrowerPaymentHistory()
+        {
+            var application = GetSelectedBorrowerApplication();
+            if (application == null)
+            {
+                MessageBox.Show(this, "Select one of your loan applications first.", "Payment history", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (payments == null)
+            {
+                ShowBorrowerTextDialog("Payment history | " + application.Reference, "Payment history is unavailable in this design preview.");
+                return;
+            }
+            var records = payments.GetForApplication(application.Id);
+            var history = new System.Text.StringBuilder();
+            history.AppendLine("Loan application: " + application.Reference);
+            history.AppendLine("Product: " + application.LoanProduct);
+            history.AppendLine("Current status: " + application.Status);
+            history.AppendLine(); history.AppendLine("POSTED PAYMENTS");
+            if (records.Count == 0) history.AppendLine("No payments have been posted to this loan yet.");
+            else foreach (var payment in records)
+                history.AppendLine(payment.PaidAt.ToString("g") + "  " + payment.Reference + "  " + payment.Amount.ToString("C2") + "  " + payment.Method);
+            history.AppendLine(); history.AppendLine("Total paid: " + records.Sum(p => p.Amount).ToString("C2"));
+            if (application.Status == "Active") history.AppendLine("Remaining balance: " + payments.GetOutstandingBalance(application).ToString("C2"));
+            ShowBorrowerTextDialog("Payment history | " + application.Reference, history.ToString());
+        }
+
+        private void ShowBorrowerTextDialog(string title, string content)
+        {
+            using (var dialog = new Form { Text = title, StartPosition = FormStartPosition.CenterParent, MinimumSize = new System.Drawing.Size(560, 420), Size = new System.Drawing.Size(720, 620), BackColor = System.Drawing.Color.FromArgb(245, 247, 249) })
+            using (var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(18) })
+            using (var text = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, Font = new System.Drawing.Font("Segoe UI", 10F), BackColor = System.Drawing.Color.White, Text = content })
+            using (var close = new Button { Text = "Close", Dock = DockStyle.Right, Width = 110, Height = 36, FlatStyle = FlatStyle.Flat, BackColor = System.Drawing.Color.FromArgb(20, 137, 119), ForeColor = System.Drawing.Color.White })
+            {
+                layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+                var footer = new Panel { Dock = DockStyle.Fill }; footer.Controls.Add(close);
+                close.Click += (s, e) => dialog.Close();
+                layout.Controls.Add(text, 0, 0); layout.Controls.Add(footer, 0, 1); dialog.Controls.Add(layout); dialog.ShowDialog(this);
+            }
         }
 
         private void ShowPlaceholder(string action)
