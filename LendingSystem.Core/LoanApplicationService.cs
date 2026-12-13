@@ -67,7 +67,7 @@ namespace LendingSystem.Core
                 throw new ArgumentException(status == "Rejected" ? "A rejection reason is required." : "Approval conditions are required.");
             var all = repository.LoadAll(); var application = all.FirstOrDefault(a => a.Id == id);
             if (application == null) throw new InvalidOperationException("The selected application no longer exists.");
-            if (application.Status == "Active") throw new InvalidOperationException("A disbursed active loan cannot be changed through application review.");
+            if (application.Status == "Active" || application.Status == "Paid") throw new InvalidOperationException("A disbursed loan cannot be changed through application review.");
             var previous = application.Status;
             application.Status = status; application.ReviewNotes = (notes ?? String.Empty).Trim(); repository.SaveAll(all);
             repository.AddStatusHistory(application.Id, previous, status, application.ReviewNotes);

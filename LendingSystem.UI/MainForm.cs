@@ -174,8 +174,23 @@ namespace LendingSystem.UI
         {
             using (var form = new LoanDisbursementForm(applications, currentUser)) form.ShowDialog(this);
         }
-        private void PaymentsButton_Click(object sender, EventArgs e) { OpenModule("Payments and Receipts"); }
-        private void CollectionsButton_Click(object sender, EventArgs e) { OpenModule("Collections"); }
+        private void PaymentsButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new PaymentEntryForm(payments, applications, currentUser)) form.ShowDialog(this);
+        }
+        private void CollectionsButton_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                using (var form = new LoanCollectionManagementForm(applications, payments, currentUser)) form.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this,
+                    "Collections could not be opened. Check that the payment and collection database migrations have been run (002, 003, and 004), then try again.\r\n\r\nDetails: " + ex.Message,
+                    "Could not open collections", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
         private void ReportsButton_Click(object sender, EventArgs e) { OpenModule("Reports and Analytics"); }
         private void SettingsButton_Click(object sender, EventArgs e) { OpenModule("System Configuration"); }
         private void BorrowerApplyButton_Click(object sender, EventArgs e)
