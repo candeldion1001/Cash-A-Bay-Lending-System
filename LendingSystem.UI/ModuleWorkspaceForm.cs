@@ -95,8 +95,9 @@ namespace LendingSystem.UI
                     primaryButton.Text = "Refresh"; secondaryButton.Text = "View details"; tertiaryButton.Text = "Payment history";
                     break;
                 case "Payment History":
-                    subtitleLabel.Text = "Review posted payments and receipt references. Sample UI data only.";
-                    primaryButton.Text = "View receipt"; secondaryButton.Text = "Filter history"; tertiaryButton.Text = "Print preview";
+                    var borrowerPaymentHistory = currentUser != null && String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase) && payments != null;
+                    subtitleLabel.Text = borrowerPaymentHistory ? "Review payments posted to your own loans." : "Review posted payments and receipt references. Sample UI data only.";
+                    primaryButton.Text = "View receipt"; secondaryButton.Text = borrowerPaymentHistory ? "Refresh" : "Filter history"; tertiaryButton.Text = "Print receipt";
                     break;
                 default:
                     subtitleLabel.Text = "This workspace is a UI preview. Sample data is not saved.";
@@ -108,15 +109,23 @@ namespace LendingSystem.UI
         private void LoadRows()
         {
             var liveBorrowerLoans = moduleName == "My Loan Status" && applications != null && currentUser != null;
-            sampleRows = liveBorrowerLoans
-                ? applications.GetForBorrower(currentUser.Id).Select(a => new object[]
+            var liveBorrowerPayments = moduleName == "Payment History" && payments != null && currentUser != null
+                && String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase);
+            if (liveBorrowerLoans)
+                sampleRows = applications.GetForBorrower(currentUser.Id).Select(a => new object[]
                 {
                     a.Reference, a.BorrowerName, a.LoanProduct, a.RequestedAmount.ToString("C2"), a.Status, a.SubmittedAt.ToString("g")
-                }).ToList()
-                : CreateSampleRows(moduleName);
+                }).ToList();
+            else if (liveBorrowerPayments)
+                sampleRows = payments.GetForBorrower(currentUser.Id).Select(p => new object[]
+                {
+                    p.Reference, p.BorrowerName, p.LoanReference, p.Amount.ToString("C2"), "Posted", p.PaidAt.ToString("g")
+                }).ToList();
+            else sampleRows = CreateSampleRows(moduleName);
             ApplyFilter();
             statusLabel.Text = liveBorrowerLoans
                 ? sampleRows.Count + " of your loan applications. Status is loaded from the database."
+                : liveBorrowerPayments ? sampleRows.Count + " of your posted payments. Records are loaded from your account."
                 : sampleRows.Count + " sample records. Changes are not saved.";
         }
 
@@ -198,7 +207,9 @@ namespace LendingSystem.UI
                 recordGrid.Rows.Add(row);
             statusLabel.Text = moduleName == "My Loan Status" && currentUser != null
                 ? recordGrid.Rows.Count + " of your loan applications shown. Status is loaded from the database."
-                : recordGrid.Rows.Count + " sample records shown. Changes are not saved.";
+                : moduleName == "Payment History" && currentUser != null && String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase)
+                    ? recordGrid.Rows.Count + " of your posted payments shown. Records are loaded from your account."
+                    : recordGrid.Rows.Count + " sample records shown. Changes are not saved.";
         }
 
         private void SearchBox_TextChanged(object sender, EventArgs e) { ApplyFilter(); }
@@ -218,18 +229,24 @@ namespace LendingSystem.UI
             {
                 using (var form = new PaymentEntryForm(payments, applications, currentUser)) form.ShowDialog(this);
             }
+            else if (moduleName == "Payment History" && currentUser != null && String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowSelectedPaymentReceipt();
+            }
             else ShowPlaceholder(primaryButton.Text);
         }
 
         private void SecondaryButton_Click(object sender, EventArgs e)
         {
             if (moduleName == "My Loan Status") { ShowBorrowerLoanDetails(); return; }
+            if (moduleName == "Payment History" && currentUser != null && String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase)) { LoadRows(); return; }
             ShowPlaceholder(secondaryButton.Text);
         }
 
         private void TertiaryButton_Click(object sender, EventArgs e)
         {
             if (moduleName == "My Loan Status") { ShowBorrowerPaymentHistory(); return; }
+            if (moduleName == "Payment History" && currentUser != null && String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase)) { PrintSelectedPaymentReceipt(); return; }
             ShowPlaceholder(tertiaryButton.Text);
         }
 
@@ -237,7 +254,48 @@ namespace LendingSystem.UI
         {
             if (e.RowIndex < 0) return;
             if (moduleName == "My Loan Status") ShowBorrowerLoanDetails();
+            else if (moduleName == "Payment History" && currentUser != null && String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase)) ShowSelectedPaymentReceipt();
             else ShowPlaceholder("View record");
+        }
+
+        private PaymentRecord GetSelectedBorrowerPayment()
+        {
+            if (payments == null || currentUser == null || !String.Equals(currentUser.Role, "Borrower", StringComparison.OrdinalIgnoreCase)) return null;
+            var reference = recordGrid.CurrentRow == null ? null : Convert.ToString(recordGrid.CurrentRow.Cells[0].Value);
+            return String.IsNullOrWhiteSpace(reference) ? null : payments.GetForBorrower(currentUser.Id).FirstOrDefault(p => p.Reference == reference);
+        }
+
+        private void ShowSelectedPaymentReceipt()
+        {
+            var payment = GetSelectedBorrowerPayment();
+            if (payment == null) { MessageBox.Show(this, "Select one of your payment records first.", "Payment receipt", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            var text = String.Join(Environment.NewLine, new[] {
+                "CASH-A-BAY LENDING SYSTEM", "OFFICIAL PAYMENT RECEIPT", "",
+                "Receipt: " + payment.Reference, "Date: " + payment.PaidAt.ToString("f"), "Borrower: " + payment.BorrowerName,
+                "Loan: " + payment.LoanReference, "Amount: " + payment.Amount.ToString("C2"), "Method: " + payment.Method,
+                "Payment type: " + payment.PaymentType, "", "Interest: " + payment.InterestAllocated.ToString("C2"),
+                "Principal: " + payment.PrincipalAllocated.ToString("C2"), "Penalty: " + payment.PenaltyAllocated.ToString("C2"),
+                "Charges: " + payment.ChargesAllocated.ToString("C2"), "Recorded by: " + payment.RecordedBy
+            });
+            ShowBorrowerTextDialog("Receipt | " + payment.Reference, text);
+        }
+
+        private void PrintSelectedPaymentReceipt()
+        {
+            var payment = GetSelectedBorrowerPayment();
+            if (payment == null) { MessageBox.Show(this, "Select one of your payment records first.", "Payment receipt", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            var content = "CASH-A-BAY LENDING SYSTEM\r\nOFFICIAL PAYMENT RECEIPT\r\n\r\nReceipt: " + payment.Reference +
+                "\r\nDate: " + payment.PaidAt.ToString("f") + "\r\nBorrower: " + payment.BorrowerName + "\r\nLoan: " + payment.LoanReference +
+                "\r\nAmount: " + payment.Amount.ToString("C2") + "\r\nMethod: " + payment.Method + "\r\nPayment type: " + payment.PaymentType +
+                "\r\n\r\nInterest: " + payment.InterestAllocated.ToString("C2") + "\r\nPrincipal: " + payment.PrincipalAllocated.ToString("C2") +
+                "\r\nPenalty: " + payment.PenaltyAllocated.ToString("C2") + "\r\nCharges: " + payment.ChargesAllocated.ToString("C2");
+            using (var document = new System.Drawing.Printing.PrintDocument())
+            using (var preview = new System.Windows.Forms.PrintPreviewDialog())
+            {
+                document.DocumentName = "Payment receipt " + payment.Reference;
+                document.PrintPage += (s, args) => { using (var font = new System.Drawing.Font("Consolas", 10F)) using (var brush = new System.Drawing.SolidBrush(System.Drawing.Color.Black)) args.Graphics.DrawString(content, font, brush, args.MarginBounds); };
+                preview.Document = document; preview.ShowDialog(this);
+            }
         }
 
         private LoanApplication GetSelectedBorrowerApplication()
@@ -285,6 +343,13 @@ namespace LendingSystem.UI
             var history = applications.GetStatusHistory(application.Id);
             if (history.Count == 0) details.AppendLine("No status history is available.");
             else foreach (var entry in history) details.AppendLine(entry);
+            if (application.Status == "Active" && payments != null)
+            {
+                details.AppendLine(); details.AppendLine("REPAYMENT SCHEDULE");
+                foreach (var installment in payments.GetSchedule(application))
+                    details.AppendLine("#" + installment.InstallmentNumber + "  " + installment.DueDate.ToString("d") + "  " + installment.Status +
+                        "  Balance " + installment.Balance.ToString("C2") + (installment.DaysPastDue > 0 ? "  " + installment.DaysPastDue + " days overdue" : ""));
+            }
             ShowBorrowerTextDialog("Loan details | " + application.Reference, details.ToString());
         }
 
@@ -309,9 +374,17 @@ namespace LendingSystem.UI
             history.AppendLine(); history.AppendLine("POSTED PAYMENTS");
             if (records.Count == 0) history.AppendLine("No payments have been posted to this loan yet.");
             else foreach (var payment in records)
-                history.AppendLine(payment.PaidAt.ToString("g") + "  " + payment.Reference + "  " + payment.Amount.ToString("C2") + "  " + payment.Method);
+                history.AppendLine(payment.PaidAt.ToString("g") + "  " + payment.Reference + "  " + payment.Amount.ToString("C2") + "  " + payment.Method +
+                    "  (interest " + payment.InterestAllocated.ToString("C2") + ", principal " + payment.PrincipalAllocated.ToString("C2") +
+                    ", penalty " + payment.PenaltyAllocated.ToString("C2") + ", charges " + payment.ChargesAllocated.ToString("C2") + ")");
             history.AppendLine(); history.AppendLine("Total paid: " + records.Sum(p => p.Amount).ToString("C2"));
-            if (application.Status == "Active") history.AppendLine("Remaining balance: " + payments.GetOutstandingBalance(application).ToString("C2"));
+            if (application.Status == "Active")
+            {
+                history.AppendLine("Remaining balance: " + payments.GetOutstandingBalance(application).ToString("C2"));
+                history.AppendLine(); history.AppendLine("INSTALLMENT STATUS");
+                foreach (var installment in payments.GetSchedule(application))
+                    history.AppendLine("#" + installment.InstallmentNumber + " due " + installment.DueDate.ToString("d") + " — " + installment.Status + " — " + installment.Balance.ToString("C2"));
+            }
             ShowBorrowerTextDialog("Payment history | " + application.Reference, history.ToString());
         }
 

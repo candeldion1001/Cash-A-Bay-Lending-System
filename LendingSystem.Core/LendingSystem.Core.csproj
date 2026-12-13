@@ -54,6 +54,7 @@
     <Compile Include="LoanApplicationService.cs" />
     <Compile Include="PaymentRecord.cs" />
     <Compile Include="PaymentService.cs" />
+    <Compile Include="LoanPaymentSchedule.cs" />
     <Compile Include="LoanEvaluationService.cs" />
     <Compile Include="LoanProduct.cs" />
     <Compile Include="LoanProductService.cs" />
