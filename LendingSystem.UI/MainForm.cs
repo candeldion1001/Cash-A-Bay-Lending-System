@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 using LendingSystem.Core;
 using LendingSystem.Data;
@@ -13,6 +14,7 @@ namespace LendingSystem.UI
         private readonly UserAccount currentUser;
         private readonly LoanProductService products = new LoanProductService(new MySqlLoanProductRepository());
         private readonly LoanApplicationService applications;
+        private readonly PaymentService payments;
 
         public MainForm() : this(new UserService(new DesignUserRepository()), new UserAccount
         {
@@ -28,6 +30,7 @@ namespace LendingSystem.UI
             this.borrowers = borrowers ?? throw new ArgumentNullException("borrowers");
             this.currentUser = currentUser ?? throw new ArgumentNullException("currentUser");
             applications = new LoanApplicationService(new MySqlLoanApplicationRepository(), products);
+            payments = new PaymentService(new MySqlPaymentRepository(), applications, products);
             InitializeComponent();
             ConfigureForCurrentUser();
         }
@@ -60,7 +63,9 @@ namespace LendingSystem.UI
             borrowerHistoryButton.Visible = isBorrower;
 
             dashboardTitleLabel.Text = currentUser.Role + " dashboard";
-            dashboardSubtitleLabel.Text = "Sample UI data for demonstration. Actions are placeholders and are not saved.";
+            dashboardSubtitleLabel.Text = isBorrower
+                ? "Your loan status and application activity are loaded from your saved account records."
+                : "Sample UI data for demonstration. Actions are placeholders and are not saved.";
             ConfigureDashboardCards(isAdmin, isOfficer, isCashier, isBorrower);
             PopulateRecentItems(isBorrower);
         }
@@ -75,7 +80,8 @@ namespace LendingSystem.UI
             if (isBorrower)
             {
                 metricOneCaptionLabel.Text = "MY LOAN STATUS";
-                metricOneValueLabel.Text = "Under review";
+                var latestApplication = applications.GetForBorrower(currentUser.Id).FirstOrDefault();
+                metricOneValueLabel.Text = latestApplication == null ? "No application" : latestApplication.Status;
                 metricTwoCaptionLabel.Text = "NEXT PAYMENT";
                 metricTwoValueLabel.Text = "Not available";
                 metricThreeCaptionLabel.Text = "PAYMENTS MADE";
@@ -127,8 +133,11 @@ namespace LendingSystem.UI
             recentGrid.Rows.Clear();
             if (isBorrower)
             {
-                recentGrid.Rows.Add("APP-2026-0042", "Personal Loan", "₱ 25,000.00", "Under review", "Dec 1, 2026");
-                recentGrid.Rows.Add("PAY-2026-0000", "Payment history", "—", "No payments yet", "—");
+                var myApplications = applications.GetForBorrower(currentUser.Id);
+                foreach (var application in myApplications.Take(5))
+                    recentGrid.Rows.Add(application.Reference, application.LoanProduct, application.RequestedAmount.ToString("C2"), application.Status, application.SubmittedAt.ToString("d"));
+                if (myApplications.Count == 0)
+                    recentGrid.Rows.Add("—", "No loan applications yet", "—", "—", "—");
                 return;
             }
 
@@ -161,7 +170,10 @@ namespace LendingSystem.UI
                 form.ShowDialog(this);
         }
         private void PortfolioButton_Click(object sender, EventArgs e) { OpenModule("Loan Portfolio"); }
-        private void DisbursementsButton_Click(object sender, EventArgs e) { OpenModule("Disbursements"); }
+        private void DisbursementsButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new LoanDisbursementForm(applications, currentUser)) form.ShowDialog(this);
+        }
         private void PaymentsButton_Click(object sender, EventArgs e) { OpenModule("Payments and Receipts"); }
         private void CollectionsButton_Click(object sender, EventArgs e) { OpenModule("Collections"); }
         private void ReportsButton_Click(object sender, EventArgs e) { OpenModule("Reports and Analytics"); }
@@ -170,7 +182,12 @@ namespace LendingSystem.UI
         {
             using (var form = new LoanApplicationWizardForm(applications, borrowers, products, currentUser)) form.ShowDialog(this);
         }
-        private void BorrowerLoansButton_Click(object sender, EventArgs e) { OpenModule("My Loan Status", currentUser.DisplayName); }
+        private void BorrowerLoansButton_Click(object sender, EventArgs e)
+        {
+            OpenModule("My Loan Status", currentUser.DisplayName);
+            ConfigureDashboardCards(false, false, false, true);
+            PopulateRecentItems(true);
+        }
         private void BorrowerHistoryButton_Click(object sender, EventArgs e) { OpenModule("Payment History", currentUser.DisplayName); }
 
         private void CalculatorButton_Click(object sender, EventArgs e)
@@ -180,12 +197,12 @@ namespace LendingSystem.UI
 
         private void OpenModule(string moduleName)
         {
-            using (var form = new ModuleWorkspaceForm(moduleName, null, applications, borrowers, products, currentUser)) form.ShowDialog(this);
+            using (var form = new ModuleWorkspaceForm(moduleName, null, applications, borrowers, products, currentUser, payments)) form.ShowDialog(this);
         }
 
         private void OpenModule(string moduleName, string borrowerName)
         {
-            using (var form = new ModuleWorkspaceForm(moduleName, borrowerName, applications, borrowers, products, currentUser)) form.ShowDialog(this);
+            using (var form = new ModuleWorkspaceForm(moduleName, borrowerName, applications, borrowers, products, currentUser, payments)) form.ShowDialog(this);
         }
 
         private void DashboardButton_Click(object sender, EventArgs e)

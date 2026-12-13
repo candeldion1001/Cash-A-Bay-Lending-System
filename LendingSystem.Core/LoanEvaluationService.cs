@@ -32,7 +32,7 @@ namespace LendingSystem.Core
             return new LoanAssessment
             {
                 Score = score, Rating = score >= 720 ? "Lower risk" : score >= 620 ? "Moderate risk" : "Higher risk",
-                ExistingApplications = prior.Count(a => a.Status == "Approved" || a.Status == "Approved with Conditions" || a.Status == "Released" || a.Status == "Under Review" || a.Status == "Pending Level 2 Approval"),
+                ExistingApplications = prior.Count(a => a.Status == "Approved" || a.Status == "Approved with Conditions" || a.Status == "Active" || a.Status == "Released" || a.Status == "Under Review" || a.Status == "Pending Level 2 Approval"),
                 History = prior.Select(a => a.Reference + " — " + a.Status + " — " + a.RequestedAmount.ToString("C")).ToList(),
                 ScoreFactors = new List<string> { "Starting prototype score: 650", "Previous rejected applications: " + rejected + " (−" + (rejected * 25) + ")", "Previous cancelled applications: " + cancelled + " (−" + (cancelled * 5) + ")", "Final bounded score: " + score + " / 850" },
                 ApprovalLevel = level, ApprovalLevelName = level == 1 ? "Loan Officer or Admin" : "Loan Officer recommendation, then Admin approval",

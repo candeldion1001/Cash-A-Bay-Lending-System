@@ -12,6 +12,8 @@ namespace LendingSystem.Core
         IDictionary<string, string> GetDocumentVerification(string applicationId);
         IList<string> GetStatusHistory(string applicationId);
         void AddStatusHistory(string applicationId, string previousStatus, string newStatus, string notes);
+        IList<LoanDisbursement> GetDisbursements();
+        void RecordDisbursement(LoanDisbursement disbursement, string previousStatus, string notes);
     }
 
     public sealed class LoanApplicationService
@@ -59,12 +61,13 @@ namespace LendingSystem.Core
 
         public void UpdateStatus(string id, string status, string notes)
         {
-            var valid = new[] { "Under Review", "Pending Level 2 Approval", "Approved", "Approved with Conditions", "Rejected", "Cancelled", "Released" };
+            var valid = new[] { "Under Review", "Pending Level 2 Approval", "Approved", "Approved with Conditions", "Rejected", "Cancelled" };
             if (!valid.Contains(status)) throw new ArgumentException("Choose a valid application status.");
             if ((status == "Rejected" || status == "Approved with Conditions") && String.IsNullOrWhiteSpace(notes))
                 throw new ArgumentException(status == "Rejected" ? "A rejection reason is required." : "Approval conditions are required.");
             var all = repository.LoadAll(); var application = all.FirstOrDefault(a => a.Id == id);
             if (application == null) throw new InvalidOperationException("The selected application no longer exists.");
+            if (application.Status == "Active") throw new InvalidOperationException("A disbursed active loan cannot be changed through application review.");
             var previous = application.Status;
             application.Status = status; application.ReviewNotes = (notes ?? String.Empty).Trim(); repository.SaveAll(all);
             repository.AddStatusHistory(application.Id, previous, status, application.ReviewNotes);
@@ -74,5 +77,52 @@ namespace LendingSystem.Core
         { repository.SetDocumentVerification(applicationId, documentName, verified ? "Verified" : "Needs Attention", notes); }
         public IDictionary<string, string> GetDocumentVerification(string applicationId) { return repository.GetDocumentVerification(applicationId); }
         public IList<string> GetStatusHistory(string applicationId) { return repository.GetStatusHistory(applicationId); }
+
+        public IList<LoanDisbursement> GetDisbursements() { return repository.GetDisbursements(); }
+
+        public LoanDisbursement PrepareDisbursement(string applicationId, string recordedBy, bool conditionsConfirmed)
+        {
+            if (products == null) throw new InvalidOperationException("Loan products are not configured.");
+            var application = GetAll().FirstOrDefault(a => a.Id == applicationId);
+            if (application == null) throw new InvalidOperationException("The selected loan application no longer exists.");
+            if (application.Status != "Approved" && application.Status != "Approved with Conditions")
+                throw new InvalidOperationException("Only fully approved applications can be prepared for release.");
+            if (application.Status == "Approved with Conditions" && !conditionsConfirmed)
+                throw new InvalidOperationException("Confirm that the approval conditions have been completed before release.");
+            if (repository.GetDisbursements().Any(d => d.ApplicationId == application.Id))
+                throw new InvalidOperationException("A disbursement has already been recorded for this application.");
+
+            var verification = repository.GetDocumentVerification(application.Id);
+            var unverified = (application.DocumentsProvided ?? new List<string>())
+                .Where(name => !verification.ContainsKey(name) || verification[name] != "Verified").ToList();
+            if (unverified.Count > 0)
+                throw new InvalidOperationException("Verify all submitted documents before release: " + String.Join(", ", unverified));
+
+            var product = products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
+            if (product == null) throw new InvalidOperationException("The loan product could not be found.");
+            var computation = LoanComputationService.Calculate(application.RequestedAmount, product.AnnualInterestRate, product.ProcessingFee, application.TermMonths);
+            return new LoanDisbursement
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Reference = "DIS-" + DateTime.Now.ToString("yyyyMMdd") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant(),
+                ApplicationId = application.Id, ApplicationReference = application.Reference,
+                BorrowerName = application.BorrowerName, LoanProduct = application.LoanProduct, InterestType = product.InterestType,
+                Principal = computation.Principal, AnnualInterestRate = computation.AnnualRate,
+                ServiceCharge = computation.ServiceCharge, MonthlyInstallment = computation.MonthlyPayment,
+                TotalPayable = computation.TotalPayable,
+                TermMonths = application.TermMonths, DisbursedAt = DateTime.Now,
+                RecordedBy = String.IsNullOrWhiteSpace(recordedBy) ? "Staff" : recordedBy.Trim()
+            };
+        }
+
+        public void SaveDisbursement(LoanDisbursement disbursement)
+        {
+            if (disbursement == null) throw new ArgumentNullException("disbursement");
+            var application = GetAll().FirstOrDefault(a => a.Id == disbursement.ApplicationId);
+            if (application == null || (application.Status != "Approved" && application.Status != "Approved with Conditions"))
+                throw new InvalidOperationException("The application must still be approved before it can be released.");
+            repository.RecordDisbursement(disbursement, application.Status,
+                "Disbursement " + disbursement.Reference + " recorded by " + disbursement.RecordedBy + ".");
+        }
     }
 }
