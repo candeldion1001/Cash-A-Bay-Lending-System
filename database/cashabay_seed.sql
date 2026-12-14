@@ -209,3 +209,10 @@ INSERT IGNORE INTO loan_product_documents(product_id,document_name) VALUES
 ('seed-salary','Government ID'),('seed-salary','Certificate of employment'),('seed-salary','Recent payslips');
 
 -- No sample user is inserted. Launch the app and create the first Admin account.
+
+CREATE TABLE IF NOT EXISTS borrower_blacklist (
+    borrower_id VARCHAR(64) PRIMARY KEY,
+    listed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reason VARCHAR(500) NOT NULL,
+    FOREIGN KEY (borrower_id) REFERENCES borrowers(id)
+) ENGINE=InnoDB;

@@ -15,7 +15,6 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Button loanProductsButton;
         private System.Windows.Forms.Button applicationsButton;
         private System.Windows.Forms.Button creditReviewButton;
-        private System.Windows.Forms.Button portfolioButton;
         private System.Windows.Forms.Button disbursementsButton;
         private System.Windows.Forms.Button paymentsButton;
         private System.Windows.Forms.Button collectionsButton;
@@ -70,7 +69,6 @@ namespace LendingSystem.UI
             this.loanProductsButton = new System.Windows.Forms.Button();
             this.applicationsButton = new System.Windows.Forms.Button();
             this.creditReviewButton = new System.Windows.Forms.Button();
-            this.portfolioButton = new System.Windows.Forms.Button();
             this.disbursementsButton = new System.Windows.Forms.Button();
             this.paymentsButton = new System.Windows.Forms.Button();
             this.collectionsButton = new System.Windows.Forms.Button();
@@ -161,7 +159,6 @@ namespace LendingSystem.UI
             this.navigationPanel.Controls.Add(this.loanProductsButton);
             this.navigationPanel.Controls.Add(this.applicationsButton);
             this.navigationPanel.Controls.Add(this.creditReviewButton);
-            this.navigationPanel.Controls.Add(this.portfolioButton);
             this.navigationPanel.Controls.Add(this.disbursementsButton);
             this.navigationPanel.Controls.Add(this.paymentsButton);
             this.navigationPanel.Controls.Add(this.collectionsButton);
@@ -184,7 +181,6 @@ namespace LendingSystem.UI
             ConfigureNavigationButton(this.loanProductsButton, "Loan products", 3, this.LoanProductsButton_Click);
             ConfigureNavigationButton(this.applicationsButton, "Loan applications", 4, this.ApplicationsButton_Click);
             ConfigureNavigationButton(this.creditReviewButton, "Credit review", 5, this.CreditReviewButton_Click);
-            ConfigureNavigationButton(this.portfolioButton, "Loan portfolio", 6, this.PortfolioButton_Click);
             ConfigureNavigationButton(this.disbursementsButton, "Disbursements", 7, this.DisbursementsButton_Click);
             ConfigureNavigationButton(this.paymentsButton, "Payments and receipts", 8, this.PaymentsButton_Click);
             ConfigureNavigationButton(this.collectionsButton, "Collections", 9, this.CollectionsButton_Click);
@@ -247,7 +243,7 @@ namespace LendingSystem.UI
             this.dashboardSubtitleLabel.Name = "dashboardSubtitleLabel";
             this.dashboardSubtitleLabel.Size = new System.Drawing.Size(384, 15);
             this.dashboardSubtitleLabel.TabIndex = 2;
-            this.dashboardSubtitleLabel.Text = "Sample UI data for demonstration. Actions are placeholders and are not saved.";
+            this.dashboardSubtitleLabel.Text = "Loading dashboard…";
             // metricsPanel
             this.metricsPanel.Controls.Add(this.metricOnePanel);
             this.metricsPanel.Controls.Add(this.metricTwoPanel);
@@ -258,10 +254,10 @@ namespace LendingSystem.UI
             this.metricsPanel.Size = new System.Drawing.Size(866, 105);
             this.metricsPanel.TabIndex = 3;
             this.metricsPanel.WrapContents = false;
-            ConfigureMetricPanel(this.metricOnePanel, this.metricOneCaptionLabel, this.metricOneValueLabel, "ACTIVE LOANS", "32", 0);
-            ConfigureMetricPanel(this.metricTwoPanel, this.metricTwoCaptionLabel, this.metricTwoValueLabel, "PENDING APPROVALS", "8", 1);
-            ConfigureMetricPanel(this.metricThreePanel, this.metricThreeCaptionLabel, this.metricThreeValueLabel, "TODAY'S COLLECTIONS", "₱ 0.00", 2);
-            ConfigureMetricPanel(this.metricFourPanel, this.metricFourCaptionLabel, this.metricFourValueLabel, "OVERDUE ACCOUNTS", "2", 3);
+            ConfigureMetricPanel(this.metricOnePanel, this.metricOneCaptionLabel, this.metricOneValueLabel, "ACTIVE LOANS", "—", 0);
+            ConfigureMetricPanel(this.metricTwoPanel, this.metricTwoCaptionLabel, this.metricTwoValueLabel, "PENDING APPROVALS", "—", 1);
+            ConfigureMetricPanel(this.metricThreePanel, this.metricThreeCaptionLabel, this.metricThreeValueLabel, "TODAY'S COLLECTIONS", "—", 2);
+            ConfigureMetricPanel(this.metricFourPanel, this.metricFourCaptionLabel, this.metricFourValueLabel, "OVERDUE ACCOUNTS", "—", 3);
             // recentTitleLabel
             this.recentTitleLabel.AutoSize = true;
             this.recentTitleLabel.Font = new System.Drawing.Font("Segoe UI", 15F, System.Drawing.FontStyle.Bold);
@@ -371,12 +367,13 @@ namespace LendingSystem.UI
             caption.Size = new System.Drawing.Size(90, 15);
             caption.TabIndex = 0;
             caption.Text = captionText;
-            value.AutoSize = true;
-            value.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
+            value.AutoSize = false;
+            value.AutoEllipsis = true;
+            value.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             value.ForeColor = System.Drawing.Color.FromArgb(20, 132, 113);
             value.Location = new System.Drawing.Point(12, 35);
             value.Name = "metricValueLabel" + index;
-            value.Size = new System.Drawing.Size(58, 37);
+            value.Size = new System.Drawing.Size(188, 44);
             value.TabIndex = 1;
             value.Text = valueText;
         }
