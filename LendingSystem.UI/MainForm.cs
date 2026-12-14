@@ -51,7 +51,6 @@ namespace LendingSystem.UI
             loanProductsButton.Visible = isAdmin;
             applicationsButton.Visible = isAdmin || isOfficer;
             creditReviewButton.Visible = isAdmin || isOfficer;
-            portfolioButton.Visible = isAdmin || isOfficer;
             disbursementsButton.Visible = isAdmin || isCashier;
             paymentsButton.Visible = isAdmin || isCashier;
             collectionsButton.Visible = isAdmin || isOfficer || isCashier;
@@ -63,11 +62,22 @@ namespace LendingSystem.UI
             borrowerHistoryButton.Visible = isBorrower;
 
             dashboardTitleLabel.Text = currentUser.Role + " dashboard";
-            dashboardSubtitleLabel.Text = isBorrower
-                ? "Your loan status and application activity are loaded from your saved account records."
-                : "Sample UI data for demonstration. Actions are placeholders and are not saved.";
-            ConfigureDashboardCards(isAdmin, isOfficer, isCashier, isBorrower);
-            PopulateRecentItems(isBorrower);
+            recentTitleLabel.Text = isCashier ? "Recent payments and releases" :
+                isBorrower ? "My applications" : "Recent applications";
+            var captions = isBorrower ? new[] { "MY ACTIVE LOANS", "NEXT UNPAID DUE DATE", "TOTAL PAID", "IN REVIEW QUEUE" }
+                : isCashier ? new[] { "COLLECTED TODAY", "APPROVED LOANS", "RECEIPTS TODAY", "OVERDUE LOANS" }
+                : isOfficer ? new[] { "PENDING", "UNDER REVIEW", "AWAITING LEVEL 2", "OVERDUE LOANS" }
+                : new[] { "ACTIVE LOANS", "IN REVIEW QUEUE", "COLLECTED TODAY", "OVERDUE LOANS" };
+            var labels = new[] { metricOneCaptionLabel, metricTwoCaptionLabel, metricThreeCaptionLabel, metricFourCaptionLabel };
+            for (int i = 0; i < labels.Length; i++) labels[i].Text = captions[i];
+            customerColumn.HeaderText = isBorrower ? "PRODUCT" : "CUSTOMER";
+            typeColumn.HeaderText = isBorrower || isCashier ? "AMOUNT" : "PRODUCT";
+            statusColumn.HeaderText = isCashier ? "TRANSACTION" : "STATUS";
+            updatedColumn.HeaderText = isCashier ? "DATE" : "SUBMITTED";
+            recentGrid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            recentGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells;
+            workspacePanel.AutoScroll = true;
+            Activated += delegate { if (!DesignMode) RefreshDashboard(); };
         }
 
         private bool HasRole(string role)
@@ -75,75 +85,39 @@ namespace LendingSystem.UI
             return String.Equals(currentUser.Role, role, StringComparison.OrdinalIgnoreCase);
         }
 
-        private void ConfigureDashboardCards(bool isAdmin, bool isOfficer, bool isCashier, bool isBorrower)
+        private void RefreshDashboard()
         {
-            if (isBorrower)
-            {
-                metricOneCaptionLabel.Text = "MY LOAN STATUS";
-                var latestApplication = applications.GetForBorrower(currentUser.Id).FirstOrDefault();
-                metricOneValueLabel.Text = latestApplication == null ? "No application" : latestApplication.Status;
-                metricTwoCaptionLabel.Text = "NEXT PAYMENT";
-                metricTwoValueLabel.Text = "Not available";
-                metricThreeCaptionLabel.Text = "PAYMENTS MADE";
-                metricThreeValueLabel.Text = "0";
-                metricFourCaptionLabel.Text = "ACCOUNT STATUS";
-                metricFourValueLabel.Text = currentUser.IsActive ? "Active" : "Pending";
-                recentTitleLabel.Text = "My loan activity";
-            }
-            else if (isCashier)
-            {
-                metricOneCaptionLabel.Text = "TODAY'S PAYMENTS";
-                metricOneValueLabel.Text = "0";
-                metricTwoCaptionLabel.Text = "RELEASES TO PREPARE";
-                metricTwoValueLabel.Text = "0";
-                metricThreeCaptionLabel.Text = "RECEIPTS";
-                metricThreeValueLabel.Text = "0";
-                metricFourCaptionLabel.Text = "OVERDUE ITEMS";
-                metricFourValueLabel.Text = "0";
-                recentTitleLabel.Text = "Recent teller activity";
-            }
-            else if (isOfficer)
-            {
-                metricOneCaptionLabel.Text = "PENDING APPLICATIONS";
-                metricOneValueLabel.Text = "8";
-                metricTwoCaptionLabel.Text = "UNDER REVIEW";
-                metricTwoValueLabel.Text = "3";
-                metricThreeCaptionLabel.Text = "ASSIGNED LOANS";
-                metricThreeValueLabel.Text = "24";
-                metricFourCaptionLabel.Text = "OVERDUE ACCOUNTS";
-                metricFourValueLabel.Text = "2";
-                recentTitleLabel.Text = "Recent applications";
-            }
-            else
-            {
-                metricOneCaptionLabel.Text = "ACTIVE LOANS";
-                metricOneValueLabel.Text = "32";
-                metricTwoCaptionLabel.Text = "PENDING APPROVALS";
-                metricTwoValueLabel.Text = "8";
-                metricThreeCaptionLabel.Text = "TODAY'S COLLECTIONS";
-                metricThreeValueLabel.Text = "₱ 0.00";
-                metricFourCaptionLabel.Text = "OVERDUE ACCOUNTS";
-                metricFourValueLabel.Text = "2";
-                recentTitleLabel.Text = "Recent system activity";
-            }
-        }
-
-        private void PopulateRecentItems(bool isBorrower)
-        {
+            var values = new[] { metricOneValueLabel, metricTwoValueLabel, metricThreeValueLabel, metricFourValueLabel };
             recentGrid.Rows.Clear();
-            if (isBorrower)
+            foreach (var label in values) label.Text = "—";
+            try
             {
-                var myApplications = applications.GetForBorrower(currentUser.Id);
-                foreach (var application in myApplications.Take(5))
-                    recentGrid.Rows.Add(application.Reference, application.LoanProduct, application.RequestedAmount.ToString("C2"), application.Status, application.SubmittedAt.ToString("d"));
-                if (myApplications.Count == 0)
-                    recentGrid.Rows.Add("—", "No loan applications yet", "—", "—", "—");
-                return;
+                var data = Dashboard.Load(currentUser);
+                for (int i = 0; i < values.Length; i++)
+                {
+                    var value = data.Metrics[i];
+                    bool money = i == 0 && HasRole("Cashier") || i == 2 && (HasRole("Admin") || HasRole("Borrower"));
+                    values[i].Text = value == DBNull.Value ? "None" : value is DateTime ?
+                        ((DateTime)value).ToString("dd MMM yyyy") : money ?
+                        "₱" + Convert.ToDecimal(value).ToString("N2") : Convert.ToString(value);
+                }
+                foreach (System.Data.DataRow row in data.Activity.Rows)
+                {
+                    string detail = HasRole("Cashier") || HasRole("Borrower") ?
+                        "₱" + Convert.ToDecimal(row[2]).ToString("N2") : Convert.ToString(row[2]);
+                    recentGrid.Rows.Add(row[0], row[1], detail, row[3], Convert.ToDateTime(row[4]).ToString("dd MMM yyyy"));
+                }
+                dashboardSubtitleLabel.Text = (HasRole("Borrower") ? "Your account" : "All accounts") +
+                    "   •   Updated " + DateTime.Now.ToString("dd MMM yyyy, h:mm tt") +
+                    (recentGrid.Rows.Count == 0 ? "   •   No activity yet" : "   •   Click Dashboard to refresh");
             }
-
-            recentGrid.Rows.Add("APP-2026-0042", "Jamie Rivera", "Personal Loan", "Pending review", "Dec 1, 2026");
-            recentGrid.Rows.Add("APP-2026-0041", "Maria Santos", "Emergency Loan", "Under review", "Nov 30, 2026");
-            recentGrid.Rows.Add("APP-2026-0039", "Daniel Reyes", "Salary Loan", "For documents", "Nov 29, 2026");
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                recentGrid.Rows.Clear();
+                foreach (var label in values) label.Text = "—";
+                dashboardSubtitleLabel.Text = "Dashboard unavailable. Check the database connection and payment tables, then click Dashboard to retry.";
+            }
         }
 
         private void ManageUsersButton_Click(object sender, EventArgs e)
@@ -169,7 +143,6 @@ namespace LendingSystem.UI
             using (var form = new LoanApplicationManagementForm(applications, borrowers, products, currentUser, true))
                 form.ShowDialog(this);
         }
-        private void PortfolioButton_Click(object sender, EventArgs e) { OpenModule("Loan Portfolio"); }
         private void DisbursementsButton_Click(object sender, EventArgs e)
         {
             using (var form = new LoanDisbursementForm(applications, currentUser)) form.ShowDialog(this);
@@ -191,7 +164,7 @@ namespace LendingSystem.UI
                     "Could not open collections", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        private void ReportsButton_Click(object sender, EventArgs e) { OpenModule("Reports and Analytics"); }
+        private void ReportsButton_Click(object sender, EventArgs e) { if (HasRole("Admin") || HasRole("Loan Officer") || HasRole("Cashier")) using (var form = new ReportsForm()) form.ShowDialog(this); }
         private void SettingsButton_Click(object sender, EventArgs e) { OpenModule("System Configuration"); }
         private void BorrowerApplyButton_Click(object sender, EventArgs e)
         {
@@ -200,8 +173,6 @@ namespace LendingSystem.UI
         private void BorrowerLoansButton_Click(object sender, EventArgs e)
         {
             OpenModule("My Loan Status", currentUser.DisplayName);
-            ConfigureDashboardCards(false, false, false, true);
-            PopulateRecentItems(true);
         }
         private void BorrowerHistoryButton_Click(object sender, EventArgs e) { OpenModule("Payment History", currentUser.DisplayName); }
 
@@ -222,8 +193,7 @@ namespace LendingSystem.UI
 
         private void DashboardButton_Click(object sender, EventArgs e)
         {
-            // The main workspace is the dashboard; clicking this button returns focus to it.
-            Activate();
+            RefreshDashboard();
         }
 
         private void SignOutButton_Click(object sender, EventArgs e) { Close(); }

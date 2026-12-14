@@ -61,6 +61,8 @@
     <Reference Include="System.Threading.Tasks.Extensions"><HintPath>..\packages\System.Threading.Tasks.Extensions.4.5.4\lib\net461\System.Threading.Tasks.Extensions.dll</HintPath><Private>True</Private></Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Dashboard.cs" />
+    <Compile Include="Reports.cs" />
     <Compile Include="MySqlRepositories.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">

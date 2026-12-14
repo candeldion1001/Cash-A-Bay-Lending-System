@@ -66,10 +66,6 @@ namespace LendingSystem.UI
                     subtitleLabel.Text = "Review borrower information, existing obligations, documents, and credit assessment. Sample UI data only.";
                     primaryButton.Text = "Open assessment"; secondaryButton.Text = "Record decision"; tertiaryButton.Text = "View history";
                     break;
-                case "Loan Portfolio":
-                    subtitleLabel.Text = "Monitor assigned loans, payment progress, and overdue accounts. Sample UI data only.";
-                    primaryButton.Text = "View loan"; secondaryButton.Text = "Assign loan"; tertiaryButton.Text = "View payments";
-                    break;
                 case "Disbursements":
                     subtitleLabel.Text = "Prepare approved loans for release and track disbursement records. Sample UI data only.";
                     primaryButton.Text = "Prepare release"; secondaryButton.Text = "Preview contract"; tertiaryButton.Text = "Record release";
@@ -81,10 +77,6 @@ namespace LendingSystem.UI
                 case "Collections":
                     subtitleLabel.Text = "Track overdue accounts, follow-up activity, and restructuring. Sample UI data only.";
                     primaryButton.Text = "Log follow-up"; secondaryButton.Text = "Restructure"; tertiaryButton.Text = "Preview reminder";
-                    break;
-                case "Reports and Analytics":
-                    subtitleLabel.Text = "Review loan, payment, financial, and customer reports. Sample UI data only.";
-                    primaryButton.Text = "Generate report"; secondaryButton.Text = "View report"; tertiaryButton.Text = "Export preview";
                     break;
                 case "System Configuration":
                     subtitleLabel.Text = "Maintain system options and view administrative activity. Sample UI data only.";
@@ -145,12 +137,6 @@ namespace LendingSystem.UI
                         new object[] { "APP-0041", "Maria Santos", "Emergency Loan", "₱ 12,000.00", "Under review", "Nov 30, 2026" },
                         new object[] { "APP-0039", "Daniel Reyes", "Salary Loan", "₱ 80,000.00", "Awaiting documents", "Nov 29, 2026" }
                     };
-                case "Loan Portfolio":
-                    return new List<object[]> {
-                        new object[] { "LN-0021", "Maria Santos", "Personal Loan", "₱ 18,250.00", "Current", "Nov 30, 2026" },
-                        new object[] { "LN-0018", "Daniel Reyes", "Salary Loan", "₱ 42,800.00", "Overdue", "Nov 27, 2026" },
-                        new object[] { "LN-0016", "Jamie Rivera", "Emergency Loan", "₱ 9,600.00", "Current", "Nov 25, 2026" }
-                    };
                 case "Disbursements":
                     return new List<object[]> {
                         new object[] { "APP-0040", "Carlo Dizon", "Emergency Loan", "₱ 15,000.00", "Ready for release", "Nov 30, 2026" },
@@ -165,12 +151,6 @@ namespace LendingSystem.UI
                     return new List<object[]> {
                         new object[] { "LN-0018", "Daniel Reyes", "Salary Loan", "₱ 3,600.00", "3 days overdue", "Nov 27, 2026" },
                         new object[] { "LN-0012", "Paolo Lim", "Personal Loan", "₱ 1,850.00", "Follow-up due", "Nov 26, 2026" }
-                    };
-                case "Reports and Analytics":
-                    return new List<object[]> {
-                        new object[] { "RPT-01", "Active Loans", "Loan report", "—", "Available", "Dec 1, 2026" },
-                        new object[] { "RPT-02", "Daily Collections", "Payment report", "—", "Available", "Dec 1, 2026" },
-                        new object[] { "RPT-03", "Overdue Accounts", "Collections report", "—", "Preview", "Dec 1, 2026" }
                     };
                 case "System Configuration":
                     return new List<object[]> {
