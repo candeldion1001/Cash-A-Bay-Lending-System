@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -22,6 +22,8 @@ namespace LendingSystem.UI
         {
             this.payments = payments; this.applications = applications; this.currentUser = currentUser;
             InitializeComponent();
+            loanBox.AutoCompleteSource = AutoCompleteSource.ListItems;
+            loanBox.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
             loanBox.SelectedIndexChanged += Loan_SelectedIndexChanged;
             printReceiptButton.Enabled = false;
             if (payments != null && applications != null) LoadActiveLoans();
@@ -32,9 +34,10 @@ namespace LendingSystem.UI
             activeLoans.Clear(); loanBox.Items.Clear(); customerBox.Items.Clear();
             foreach (var loan in applications.GetAll().Where(a => a.Status == "Active"))
             {
-                if (payments.GetOutstandingBalance(loan) <= 0m) continue;
+                var outstanding = payments.GetOutstandingBalance(loan);
+                if (outstanding <= 0m) continue;
                 activeLoans.Add(loan);
-                loanBox.Items.Add(loan.Reference + " · " + loan.LoanProduct + " · " + payments.GetOutstandingBalance(loan).ToString("C2") + " balance");
+                loanBox.Items.Add(loan.BorrowerName + " · " + loan.Reference + " · " + loan.LoanProduct + " · " + outstanding.ToString("C2") + " balance");
             }
             customerBox.DropDownStyle = ComboBoxStyle.DropDownList;
             customerBox.Enabled = true;

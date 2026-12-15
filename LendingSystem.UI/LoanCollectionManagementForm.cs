@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -74,11 +74,32 @@ namespace LendingSystem.UI
             schedulePanel.Controls.Add(scheduleGrid, 0, 2); split.Panel2.Controls.Add(schedulePanel);
 
             var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(0, 12, 0, 0) };
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 330));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 448));
             summaryLabel.Dock = DockStyle.Fill; summaryLabel.TextAlign = ContentAlignment.MiddleLeft; summaryLabel.ForeColor = Color.FromArgb(83, 98, 111); summaryLabel.AutoEllipsis = true; summaryLabel.Padding = new Padding(0, 0, 12, 0); footer.Controls.Add(summaryLabel, 0, 0);
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 8, 0, 0) };
             var refresh = MakeButton("Refresh", false); refresh.Width = 118; refresh.Click += (s, e) => LoadLoans(); buttons.Controls.Add(refresh);
-            var enterPayment = MakeButton("Enter payment", true); enterPayment.Width = 170; enterPayment.Click += EnterPayment_Click; buttons.Controls.Add(enterPayment);
+            var enterPayment = MakeButton("Enter payment", true); enterPayment.Visible = currentUser != null && User.From(currentUser.Role).CanCollect; enterPayment.Width = 150; enterPayment.Click += EnterPayment_Click; buttons.Controls.Add(enterPayment);
+            if (currentUser != null && currentUser.Role == "Admin")
+            {
+                var defer = MakeButton("Restructure", false);
+                defer.Width = 130;
+                defer.Click += (sender, args) => {
+                    var loan = SelectedLoan();
+                    if (loan == null) return;
+                    var months = new NumericUpDown { Minimum = 1, Maximum = 12, Value = 1 };
+                    var reason = new TextBox { MaxLength = 500 };
+                    StaffDialogs.Show(this, "Restructure " + loan.Reference, add => {
+                        add("Move unpaid dates by", months);
+                        add("Months (1–12)", new Label { Text = "All unpaid dates move together. Amounts and accrued penalties stay due." });
+                        add("Reason", reason);
+                    }, () => {
+                        payments.GetSchedule(loan);
+                        LendingSystem.Data.StaffStore.Defer(currentUser, loan.Id, (int)months.Value, reason.Text);
+                    });
+                    LoadLoans();
+                };
+                buttons.Controls.Add(defer);
+            }
             footer.Controls.Add(buttons, 1, 0); root.Controls.Add(footer, 0, 2);
         }
 
@@ -182,7 +203,7 @@ namespace LendingSystem.UI
 
         private void EnterPayment_Click(object sender, EventArgs e)
         {
-            if (payments == null || applications == null) return;
+            if (payments == null || applications == null || currentUser == null || !User.From(currentUser.Role).CanCollect) return;
             using (var form = new PaymentEntryForm(payments, applications, currentUser)) form.ShowDialog(this);
             LoadLoans();
         }

@@ -112,6 +112,7 @@
     <Compile Include="LoanCalculatorForm.Designer.cs"><DependentUpon>LoanCalculatorForm.cs</DependentUpon></Compile>
     <Compile Include="LoanDisbursementForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="LoanCollectionManagementForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="StaffDialogs.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace LendingSystem.Core
@@ -8,6 +8,7 @@ namespace LendingSystem.Core
     {
         public string Id { get; set; }
         public string Name { get; set; }
+        public string CalculationMethod { get; set; } = "Diminishing";
         public string InterestType { get; set; }
         public decimal AnnualInterestRate { get; set; }
         public decimal ProcessingFee { get; set; }

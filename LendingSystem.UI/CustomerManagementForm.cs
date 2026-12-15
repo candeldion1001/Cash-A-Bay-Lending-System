@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows.Forms;
 using LendingSystem.Core;
@@ -12,11 +12,21 @@ namespace LendingSystem.UI
 
         public CustomerManagementForm() : this(new BorrowerService(new DesignBorrowerRepository()), new UserService(new DesignUserRepository())) { }
 
-        internal CustomerManagementForm(BorrowerService borrowers, UserService users)
+        internal CustomerManagementForm(BorrowerService borrowers, UserService users, UserAccount actor = null)
         {
             this.borrowers = borrowers ?? throw new ArgumentNullException("borrowers");
             this.users = users ?? throw new ArgumentNullException("users");
             InitializeComponent();
+            if (actor != null)
+            {
+                var details = new Button { Text = "Credit profile", Width = 140, Height = 38, Left = addButton.Left - 150,
+                    Top = addButton.Top, Anchor = AnchorStyles.Right | AnchorStyles.Top };
+                details.Click += (s,e) => {
+                    var selected = SelectedBorrower();
+                    if (selected != null) StaffDialogs.Details(this, actor, selected);
+                };
+                toolbarPanel.Controls.Add(details);
+            }
             LoadBorrowers();
         }
 

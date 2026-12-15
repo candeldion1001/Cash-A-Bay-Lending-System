@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows.Forms;
 using LendingSystem.Core;
 using LendingSystem.Data;
@@ -12,6 +12,11 @@ namespace LendingSystem.UI
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Application.ThreadException += (sender, args) => {
+                System.Diagnostics.Trace.TraceError(args.Exception.ToString());
+                MessageBox.Show("Check the database settings and migration 006. Refresh the affected screen before retrying."
+                    + Environment.NewLine + args.Exception.Message, "Cash-A-Bay", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            };
             try
             {
                 var userService = new UserService(new MySqlUserRepository());

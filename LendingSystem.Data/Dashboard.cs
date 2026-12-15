@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using LendingSystem.Core;
 using MySql.Data.MySqlClient;
@@ -27,7 +27,7 @@ namespace LendingSystem.Data
         private const string DueDate = @"IF(s.loan_application_id IS NULL,
             DATE_ADD(DATE(COALESCE(d.disbursed_at,a.desired_release_date)),INTERVAL 1 MONTH),s.due)";
         private const string Overdue = "(SELECT COUNT(*) " + DueLoans +
-            " AND DATEDIFF(CURDATE()," + DueDate + ")>IFNULL(l.grace_period_days,0))";
+            " AND DATEDIFF(CURDATE()," + DueDate + ")>IF(d.daily_penalty_rate IS NULL,IFNULL(l.grace_period_days,0),d.grace_days))";
         private const string Today = " FROM loan_payments WHERE paid_at>=CURDATE() AND paid_at<CURDATE()+INTERVAL 1 DAY)";
         private const string Collections = "(SELECT COALESCE(SUM(amount),0)" + Today;
         private const string Applications = @"SELECT reference,borrower_name,loan_product,status,submitted_at
@@ -37,8 +37,50 @@ namespace LendingSystem.Data
             UNION ALL SELECT reference,borrower_name,principal,'Release',disbursed_at FROM loan_disbursements
             ORDER BY 5 DESC,1 DESC LIMIT 20";
 
+        public int[] Aging { get; private set; }
+        public int[] ActivityCounts { get; private set; }
+        public int AffectedAccounts { get; private set; }
+
+        private static void LoadCharts(MySqlCommand command, Dashboard result, string role)
+        {
+            bool personal = role == "borrower";
+            string scope = personal ? " AND a.borrower_account_id=@account" : "";
+            // Use one row per active loan, based on its earliest unpaid installment.
+            command.CommandText = @"SELECT
+                COUNT(CASE WHEN late_days BETWEEN 1 AND 30 THEN 1 END),
+                COUNT(CASE WHEN late_days BETWEEN 31 AND 60 THEN 1 END),
+                COUNT(CASE WHEN late_days > 60 THEN 1 END),
+                COUNT(DISTINCT CASE WHEN late_days > 0 THEN customer END)
+                FROM (SELECT COALESCE(NULLIF(a.borrower_account_id,''),a.profile_id,a.reference) customer,
+                DATEDIFF(CURDATE()," + DueDate + ")-IF(d.daily_penalty_rate IS NULL,IFNULL(l.grace_period_days,0),d.grace_days) late_days "
+                + DueLoans + scope + ") aging";
+            using (var reader = command.ExecuteReader())
+            {
+                if (!reader.Read()) throw new DataException();
+                result.Aging = new[] { reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2) };
+                result.AffectedAccounts = reader.GetInt32(3);
+            }
+
+            if (role == "cashier")
+                command.CommandText = @"SELECT (SELECT COUNT(*)" + Today + @",
+                    (SELECT COUNT(*) FROM loan_disbursements WHERE disbursed_at>=CURDATE()
+                     AND disbursed_at<CURDATE()+INTERVAL 1 DAY),
+                    (SELECT COUNT(*) FROM loan_payments WHERE paid_at>=CURDATE() AND paid_at<CURDATE()+INTERVAL 1 DAY AND id IN (SELECT payment_id FROM loan_payment_allocations WHERE payment_type='Advance'))";
+            else
+                command.CommandText = @"SELECT COUNT(CASE WHEN a.status='Pending' THEN 1 END),
+                    COUNT(CASE WHEN a.status='Under Review' THEN 1 END),
+                    COUNT(CASE WHEN a.status='Pending Level 2 Approval' THEN 1 END)
+                    FROM loan_applications a WHERE 1=1" + scope;
+            using (var reader = command.ExecuteReader())
+            {
+                if (!reader.Read()) throw new DataException();
+                result.ActivityCounts = new[] { reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2) };
+            }
+        }
+
         public static Dashboard Load(UserAccount user)
         {
+            if (user == null || !user.IsActive || String.IsNullOrWhiteSpace(user.Id)) throw new UnauthorizedAccessException();
             string metrics, activity;
             switch (user.Role.Trim().ToLowerInvariant())
             {
@@ -60,7 +102,7 @@ namespace LendingSystem.Data
                     activity = Applications;
                     break;
                 case "loan officer":
-                    metrics = @"SELECT COUNT(CASE WHEN status='Pending' THEN 1 END),
+                    metrics = @"SELECT COUNT(CASE WHEN status='Active' THEN 1 END),
                         COUNT(CASE WHEN status='Under Review' THEN 1 END),
                         COUNT(CASE WHEN status='Pending Level 2 Approval' THEN 1 END),"
                         + Overdue + " FROM loan_applications";
@@ -69,7 +111,7 @@ namespace LendingSystem.Data
                 case "cashier":
                     metrics = "SELECT " + Collections + @",
                         (SELECT COUNT(*) FROM loan_applications WHERE status IN ('Approved','Approved with Conditions')),
-                        (SELECT COUNT(*)" + Today + "," + Overdue;
+                        (SELECT COUNT(*) FROM loan_applications WHERE status='Active')," + Overdue;
                     activity = Transactions;
                     break;
                 default: throw new UnauthorizedAccessException();
@@ -80,6 +122,10 @@ namespace LendingSystem.Data
             using (var command = new MySqlCommand(metrics, connection, transaction))
             {
                 command.Parameters.AddWithValue("@account", user.Id);
+                command.CommandText = "SELECT role FROM user_accounts WHERE id=@account AND is_active=1";
+                if (!String.Equals(Convert.ToString(command.ExecuteScalar()), user.Role, StringComparison.OrdinalIgnoreCase))
+                    throw new UnauthorizedAccessException();
+                command.CommandText = metrics;
                 using (var reader = command.ExecuteReader())
                 {
                     if (!reader.Read()) throw new DataException();
@@ -87,6 +133,7 @@ namespace LendingSystem.Data
                 }
                 command.CommandText = activity;
                 using (var reader = command.ExecuteReader()) result.Activity.Load(reader);
+                LoadCharts(command, result, user.Role.Trim().ToLowerInvariant());
                 transaction.Commit();
             }
             return result;

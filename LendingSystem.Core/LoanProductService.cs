@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -18,6 +18,7 @@ namespace LendingSystem.Core
         {
             if(product==null)throw new ArgumentNullException("product");product.Name=(product.Name??"").Trim();
             if(product.Name.Length<3||product.Name.Length>80)throw new ArgumentException("Enter a product name between 3 and 80 characters.");
+            InterestCalculator.For(product.CalculationMethod);
             if(product.AnnualInterestRate<0||product.AnnualInterestRate>100)throw new ArgumentException("Annual interest rate must be between 0 and 100%.");
             if(product.ProcessingFee<0||product.ProcessingFee>100)throw new ArgumentException("Processing fee must be between 0 and 100%.");
             if(product.MinimumAmount<=0||product.MaximumAmount<product.MinimumAmount)throw new ArgumentException("Enter valid minimum and maximum loan amounts.");

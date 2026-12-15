@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
@@ -27,12 +27,14 @@ namespace LendingSystem.UI
         private void PopulateFields(LoanProduct product)
         {
             nameBox.Text = product.Name ?? String.Empty;
+            methodBox.Items.AddRange(InterestCalculator.Methods);
+            methodBox.SelectedItem = product.CalculationMethod;
             interestTypeBox.SelectedItem = product.InterestType == "Variable" ? "Variable" : "Fixed";
             rateBox.Text = product.AnnualInterestRate.ToString(CultureInfo.CurrentCulture);
             feeBox.Text = product.ProcessingFee.ToString(CultureInfo.CurrentCulture);
             minBox.Text = product.MinimumAmount.ToString(CultureInfo.CurrentCulture);
             maxBox.Text = product.MaximumAmount.ToString(CultureInfo.CurrentCulture);
-            foreach (var months in new[] { 6, 12, 18, 24, 36, 48, 60 })
+            foreach (var months in Enumerable.Range(1, 120))
             {
                 var index = termsBox.Items.Add(new TermOption(months));
                 if (product.TermsMonths.Contains(months)) termsBox.SetItemChecked(index, true);
@@ -52,6 +54,7 @@ namespace LendingSystem.UI
                 {
                     Id = originalProduct.Id,
                     Name = nameBox.Text,
+                    CalculationMethod = Convert.ToString(methodBox.SelectedItem),
                     InterestType = Convert.ToString(interestTypeBox.SelectedItem),
                     AnnualInterestRate = Parse(rateBox, "annual interest rate"),
                     ProcessingFee = Parse(feeBox, "processing fee"),

@@ -26,6 +26,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Button borrowerHistoryButton;
         private System.Windows.Forms.Button signOutButton;
         private System.Windows.Forms.Label greetingLabel;
+        private System.Windows.Forms.Panel chartPanel;
         private System.Windows.Forms.Label dashboardTitleLabel;
         private System.Windows.Forms.Label dashboardSubtitleLabel;
         private System.Windows.Forms.FlowLayoutPanel metricsPanel;
@@ -81,6 +82,7 @@ namespace LendingSystem.UI
             this.signOutButton = new System.Windows.Forms.Button();
             this.workspacePanel = new System.Windows.Forms.Panel();
             this.greetingLabel = new System.Windows.Forms.Label();
+            this.chartPanel = new System.Windows.Forms.Panel();
             this.dashboardTitleLabel = new System.Windows.Forms.Label();
             this.dashboardSubtitleLabel = new System.Windows.Forms.Label();
             this.metricsPanel = new System.Windows.Forms.FlowLayoutPanel();
@@ -206,6 +208,7 @@ namespace LendingSystem.UI
             // workspacePanel
             this.workspacePanel.BackColor = System.Drawing.Color.FromArgb(245, 247, 249);
             this.workspacePanel.Controls.Add(this.greetingLabel);
+            this.workspacePanel.Controls.Add(this.chartPanel);
             this.workspacePanel.Controls.Add(this.dashboardTitleLabel);
             this.workspacePanel.Controls.Add(this.dashboardSubtitleLabel);
             this.workspacePanel.Controls.Add(this.metricsPanel);
@@ -258,11 +261,15 @@ namespace LendingSystem.UI
             ConfigureMetricPanel(this.metricTwoPanel, this.metricTwoCaptionLabel, this.metricTwoValueLabel, "PENDING APPROVALS", "—", 1);
             ConfigureMetricPanel(this.metricThreePanel, this.metricThreeCaptionLabel, this.metricThreeValueLabel, "TODAY'S COLLECTIONS", "—", 2);
             ConfigureMetricPanel(this.metricFourPanel, this.metricFourCaptionLabel, this.metricFourValueLabel, "OVERDUE ACCOUNTS", "—", 3);
+            this.chartPanel.Name = "chartPanel";
+            this.chartPanel.Location = new System.Drawing.Point(32, 234);
+            this.chartPanel.Size = new System.Drawing.Size(856, 132);
+            this.chartPanel.Paint += new System.Windows.Forms.PaintEventHandler(this.DrawDashboard);
             // recentTitleLabel
             this.recentTitleLabel.AutoSize = true;
             this.recentTitleLabel.Font = new System.Drawing.Font("Segoe UI", 15F, System.Drawing.FontStyle.Bold);
             this.recentTitleLabel.ForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
-            this.recentTitleLabel.Location = new System.Drawing.Point(32, 255);
+            this.recentTitleLabel.Location = new System.Drawing.Point(32, 378);
             this.recentTitleLabel.Name = "recentTitleLabel";
             this.recentTitleLabel.Size = new System.Drawing.Size(202, 28);
             this.recentTitleLabel.TabIndex = 4;
@@ -276,14 +283,14 @@ namespace LendingSystem.UI
             this.recentGrid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
                 this.referenceColumn, this.customerColumn, this.typeColumn, this.statusColumn, this.updatedColumn});
             this.recentGrid.EnableHeadersVisualStyles = false;
-            this.recentGrid.Location = new System.Drawing.Point(32, 294);
+            this.recentGrid.Location = new System.Drawing.Point(32, 418);
             this.recentGrid.MultiSelect = false;
             this.recentGrid.Name = "recentGrid";
             this.recentGrid.ReadOnly = true;
             this.recentGrid.RowHeadersVisible = false;
             this.recentGrid.RowTemplate.Height = 38;
             this.recentGrid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.recentGrid.Size = new System.Drawing.Size(866, 370);
+            this.recentGrid.Size = new System.Drawing.Size(856, 246);
             this.recentGrid.TabIndex = 5;
             this.recentGrid.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(235, 241, 244);
             this.recentGrid.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(89, 107, 120);

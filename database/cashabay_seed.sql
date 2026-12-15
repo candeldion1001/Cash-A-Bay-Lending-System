@@ -20,11 +20,11 @@ CREATE TABLE IF NOT EXISTS borrowers (
   account_id VARCHAR(64) NULL UNIQUE,
   account_username VARCHAR(50) NULL,
   full_name VARCHAR(100) NOT NULL,
-  phone VARCHAR(40) NULL,
-  email VARCHAR(120) NULL,
-  address VARCHAR(255) NULL,
+  phone TEXT NULL,
+  email TEXT NULL,
+  address TEXT NULL,
   identification_type VARCHAR(50) NULL,
-  identification_number VARCHAR(80) NULL,
+  identification_number TEXT NULL,
   is_archived TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL,
   archived_at DATETIME NULL,
@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS borrowers (
 ) ENGINE=INNODB;
 
 CREATE TABLE IF NOT EXISTS loan_products (
+  calculation_method VARCHAR(20) NOT NULL DEFAULT 'Diminishing',
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   name VARCHAR(80) NOT NULL UNIQUE,
   interest_type VARCHAR(20) NOT NULL,
@@ -61,6 +62,8 @@ CREATE TABLE IF NOT EXISTS loan_product_documents (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS loan_applications (
+  profile_id VARCHAR(64) NULL,
+  officer_id VARCHAR(64) NULL,
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   reference VARCHAR(64) NOT NULL UNIQUE,
   borrower_account_id VARCHAR(64) NULL,
@@ -77,6 +80,8 @@ CREATE TABLE IF NOT EXISTS loan_applications (
   review_notes VARCHAR(1000) NULL,
   INDEX ix_applications_borrower (borrower_account_id),
   INDEX ix_applications_status_date (status,submitted_at),
+  CONSTRAINT fk_application_profile FOREIGN KEY (profile_id) REFERENCES borrowers(id) ON DELETE SET NULL,
+  CONSTRAINT fk_application_officer FOREIGN KEY (officer_id) REFERENCES user_accounts(id) ON DELETE SET NULL,
   CONSTRAINT fk_applications_borrower FOREIGN KEY (borrower_account_id) REFERENCES user_accounts(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
@@ -112,6 +117,9 @@ CREATE TABLE IF NOT EXISTS loan_application_status_history (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS loan_disbursements (
+  calculation_method VARCHAR(20) NOT NULL DEFAULT 'Diminishing',
+  daily_penalty_rate DECIMAL(7,4) NULL,
+  grace_days INT NOT NULL DEFAULT 0,
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   reference VARCHAR(64) NOT NULL UNIQUE,
   application_id VARCHAR(64) NOT NULL UNIQUE,
@@ -146,6 +154,7 @@ CREATE TABLE IF NOT EXISTS loan_payments (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS loan_payment_schedule (
+  carried_penalty DECIMAL(14,2) NOT NULL DEFAULT 0,
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   loan_application_id VARCHAR(64) NOT NULL,
   installment_no INT NOT NULL,
@@ -215,4 +224,31 @@ CREATE TABLE IF NOT EXISTS borrower_blacklist (
     listed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     reason VARCHAR(500) NOT NULL,
     FOREIGN KEY (borrower_id) REFERENCES borrowers(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS borrower_details (
+  borrower_id VARCHAR(64) PRIMARY KEY,
+  employer VARCHAR(150) NOT NULL,
+  monthly_income DECIMAL(14,2) NOT NULL,
+  employed_since DATE NULL,
+  vip TINYINT(1) NOT NULL DEFAULT 0,
+  guarantor_name VARCHAR(100) NOT NULL,
+  guarantor_contact VARCHAR(80) NOT NULL,
+  FOREIGN KEY (borrower_id) REFERENCES borrowers(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS lending_settings (
+  id INT PRIMARY KEY,
+  officer_limit DECIMAL(14,2) NOT NULL
+) ENGINE=InnoDB;
+INSERT IGNORE INTO lending_settings(id,officer_limit) VALUES(1,50000);
+
+CREATE TABLE IF NOT EXISTS staff_audit (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  actor_id VARCHAR(64) NOT NULL,
+  actor_name VARCHAR(100) NOT NULL,
+  event_type VARCHAR(64) NOT NULL,
+  subject_id VARCHAR(64) NOT NULL,
+  details VARCHAR(1500) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;

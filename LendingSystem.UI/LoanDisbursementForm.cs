@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Printing;
 using System.Linq;
@@ -47,6 +47,9 @@ namespace LendingSystem.UI
             var heading = new Panel { Dock = DockStyle.Fill };
             var title = new Label { Text = "Loan disbursements", AutoSize = true, Location = new Point(0, 0), Font = new Font("Segoe UI", 21F, FontStyle.Bold), ForeColor = Color.FromArgb(35, 48, 60) };
             var subtitle = new Label { Text = "Prepare the release, preview and print the contract, then record the transaction.", AutoSize = true, Location = new Point(3, 48), ForeColor = Color.FromArgb(100, 116, 130) };
+            heading.Controls.Add(new Label { Text = "Search", Left = 3, Top = 70, AutoSize = true });
+            heading.Controls.Add(search);
+            search.TextChanged += (s,e) => LoadRows();
             heading.Controls.Add(title); heading.Controls.Add(subtitle); root.Controls.Add(heading, 0, 0);
 
             grid.Dock = DockStyle.Fill;
@@ -94,6 +97,7 @@ namespace LendingSystem.UI
             button.ForeColor = primary ? Color.White : Color.FromArgb(35, 48, 60);
         }
 
+        private readonly TextBox search = new TextBox { Left = 76, Top = 68, Width = 320 };
         private void LoadRows()
         {
             grid.Rows.Clear(); prepared = null; recordButton.Enabled = false; printButton.Enabled = false;
@@ -102,10 +106,12 @@ namespace LendingSystem.UI
             foreach (var app in service.GetAll().Where(a => a.Status == "Approved" || a.Status == "Approved with Conditions" || a.Status == "Active"))
             {
                 var saved = disbursements.FirstOrDefault(d => d.ApplicationId == app.Id);
+                if ((app.Reference + " " + app.BorrowerName + " " + app.LoanProduct + " " + (saved == null ? "" : saved.Reference))
+                    .IndexOf(search.Text.Trim(), StringComparison.OrdinalIgnoreCase) < 0) continue;
                 grid.Rows.Add(app.Id, app.Reference, app.BorrowerName, app.LoanProduct, app.RequestedAmount.ToString("C2"),
                     app.TermMonths + " months", saved == null ? app.Status : "Active", saved == null ? "Not yet disbursed" : saved.Reference + " — " + saved.DisbursedAt.ToString("g"));
             }
-            message.Text = "Only approved applications appear here. Verify all provided documents before preparing a release.";
+            message.Text = "Approved and active loans. Verify all required documents before preparing a release.";
         }
 
         private string SelectedApplicationId()
@@ -180,6 +186,7 @@ namespace LendingSystem.UI
             text.AppendLine("BORROWER: " + d.BorrowerName);
             text.AppendLine("LOAN PRODUCT: " + d.LoanProduct); text.AppendLine();
             text.AppendLine("Principal amount: " + d.Principal.ToString("C2"));
+            text.AppendLine("Calculation method: " + d.CalculationMethod);
             text.AppendLine("Interest type / annual rate: " + d.InterestType + " — " + d.AnnualInterestRate.ToString("N2") + "%");
             text.AppendLine("Service / processing charge: " + d.ServiceCharge.ToString("C2"));
             text.AppendLine("Repayment term: " + d.TermMonths + " months");

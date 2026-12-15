@@ -1,0 +1,53 @@
+# Cash-A-Bay | Project 3 implementation review
+
+16 December 2026 · Compared with *Project 3 - Lending System (1).docx* · Branch `feature/lending-workflows-and-dashboards`
+
+Cash-A-Bay is a C# Windows Forms application for processing installment loans. It stores account, borrower, application, release and payment records in MySQL. A staff member can follow an application reference from intake through decision, contract, scheduled collections and settlement. Borrowers use their account to view their own applications and payments.
+
+**Scope of review.** This is a source and schema comparison. “Implemented” means a connected code path exists. It does not certify the live database, calculations, permission boundaries or printed output. The reference point is merged commit `56e7ca5` plus the dashboard changes already in the working tree. The list separates required work from optional extras.
+
+## Requirements by module
+
+| Paper | Before this review | Changes and current limits |
+|---|---|---|
+| 1. Users | Sign-in, admin setup, staff creation, status, borrower signup, cashier workflow and daily collections existed. Settings showed samples. | Admin settings now control the approval limit and show the latest 250 staff audit events. Admin can reopen a final decision with a reason before release. Admin assigns by officer username and officers can filter their queue. This monitors assignments without restoring the removed Portfolio page. |
+| 2. Customers | Search, registration, personal details, archive and restore worked. No employment data or classification editor. | Customers → Credit profile stores employer, income, start date and one guarantor with contact details. Admin manages Regular, VIP and Blacklisted. Archived and blacklisted profiles cannot submit new requests. Blacklisting does not cancel existing debts. History uses internal records. No external credit bureau or scanned ID store. |
+| 3. Products | Personal, emergency and salary products, editable terms, limits, fees, collateral and document lists. Only one calculation path. | Products support four methods and terms from 1 to 120 months. The annual rate is captured at release. A Variable label does not automatically reprice an active loan. |
+| 4. Applications | Three-step wizard, borrower and product choice, purpose, term, co-maker, collateral, desired date, document review and status log. | Enforces required collateral, records missing documents received by staff and checks the complete verified list before release. New applications, checklist and first history entry save together. Active plus a disbursement record represents Released. Scanned attachments remain optional and absent. |
+| 5. Evaluation | Application outcomes drove a prototype score. Approval threshold was fixed. | Credit review uses weighted factors and linked prior records, approval conditions, rejection reasons and two levels. Higher amounts require officer recommendation followed by admin approval. Decisions write both status history and staff audit. See calculation rules below. |
+| 6. Disbursement | Preparation, contract preview/printing, activation and release record existed. Schedules appeared on first access. | New releases save terms, schedule, status and release in one transaction. The contract includes the method. Old loans without schedules still depend on opening Collections to generate them. |
+| 7. Payments | Regular, partial, advance and settlement entry, receipt preview/numbering, printing, due statuses, allocation and overdue highlighting existed. Penalty was a single percentage. | New releases use daily penalties after grace. Early settlement requires the full remaining scheduled balance. Payment, schedule update, allocations, receipt sequence and settlement commit together. Receipt email remains optional and absent. |
+| 8. Collections | Collections grid, overdue tracking and reports existed. No restructure action. | Admin can defer all unpaid dates 1–12 months with a reason for overdue active loans. Prior payments and accrued penalties stay on the ledger. The earliest new date must be in the future. No refinancing, waivers, or optional SMS. |
+| 9. Reports | 17 report views, including PAR30 and a provision estimate. | Report availability now depends on the role, checked again against the account in MySQL. CSV exports the filtered rows. PDF and native Excel exports remain optional and absent. |
+| 10. Dashboard | The working tree already had live cards, recent activity, application or teller bars and overdue aging. | Retained all four dashboards. Aging uses release-time grace days for new loans. Borrower metrics use account ID. Cashiers see teller activity across the business. Officers see the application queue, not cashier totals. |
+
+## Calculation rules and assumptions
+
+- **Interest.** Convert the annual percent to a monthly fraction by dividing by 1,200. Diminishing balance uses the annuity formula and monthly interest on the remaining principal. At zero interest, principal is divided across the term. Round money to cents, ties away from zero. Clear the remaining principal on the last installment.
+- **Paper example.** At ₱50,000, 12% annual, 12 months and zero processing fee, the paper multiplies ₱4,442.44 by 12 for ₱53,309.28. Rounding monthly interest separately yields eleven payments of ₱4,442.44 and one of ₱4,442.43, or ₱53,309.27. Confirm the one-cent convention with the instructor.
+- **Other methods.** Flat and add-on both use original principal × annual fraction × months / 12. The paper provides no separate add-on formula. Compound uses principal × ((1 + monthly fraction)^months − 1), then spreads the precomputed amount across the term. These methods do not recalculate the interest after an advance. The one-time processing fee belongs to installment one.
+- **Penalty.** For a new release, use overdue principal, interest and charges × daily percentage / 100 × days beyond grace. A paid portion contributes only through its payment date. No penalty on penalties. Existing releases with a null daily rate retain the earlier single percentage rule. Review product rates before the first new release. A stored 2% now means 2% per late day for a new loan.
+- **Allocation.** Oldest eligible installment first, then interest, principal, penalty and charges within it. Regular payments are restricted to amounts due. Advance payments may continue into future periods. Early settlement includes future scheduled interest.
+- **Credit.** On-time share of due installments weighs 35%, principal repaid as a share of scheduled principal weighs 30%, history length up to 60 months weighs 15%, and positive-income employment tenure up to 24 months weighs 20%. The last three are local proxies. The paper gives weights but no normalization rules. Missing factors mean manual review. A score never grants approval.
+- **Risk.** PAR30 uses outstanding principal on active loans more than 30 days beyond grace divided by all active principal. Provision uses a user-entered rate on that exposure. Payment behavior uses contractual dates and can therefore differ from the grace-adjusted overdue count.
+
+## Engineering and submission gaps
+
+| Area | Evidence and outstanding work |
+|---|---|
+| OOP and architecture | Core defines models, role permissions, repository contracts, interest strategies, scoring, penalties and services. Data implements MySQL persistence. UI hosts WinForms. User is a role policy separate from UserAccount credentials. Several names differ from the literal class list. BorrowerProfile represents Customer, LoanDisbursement captures issued terms, PaymentRecord represents Payment, LoanInstallment and AmortizationRow represent schedule entries. Collateral is still notes. Manager responsibilities are distributed across services, Reports and StaffStore. Full SOLID conformance has not been audited. |
+| Database | [ERD and column catalog](Database.md). Terms, documents and allocations are separate relations. Product lookup still uses a product name in applications. Snapshot fields, unmatched older borrowers, duplicate names and aggregate reporting need a formal 3NF and migration review. |
+| UI | Search and filtering cover customer, user, product, application, release, collection and report lists. Payment lookup uses a borrower-name prefix. Check scaling, smaller displays, error recovery and the designer manually. |
+| Security | Salted password hashes exist. Contact and ID protection requires a configured key. Other sensitive fields, including income, still need coverage. The desktop client uses shared database credentials. Authorization is not equivalent to a server-side security boundary. Audit records are not tamper-proof. |
+| Delivery | [Class diagrams](Classes.md) and [use cases](UseCases.md) accompany this description. A seed script is not a populated backup. Create and restore-check a sanitized SQL export before submission. Confirm instructor repository access and team contributions. Branch publication and submission remain separate steps. |
+| Validation | No live migration, UI run, financial regression suite, concurrency exercise, or load measurement was performed in this review. Query counts still grow with the number of loans. Review the scenarios below on a disposable copy. |
+
+## Acceptance scenarios
+
+1. Back up and restore a copy, run the upgrade in [database setup](../database/README.md), and compare old balances, receipt counts and release references.
+2. Sign in under all four roles. Check two different borrowers, an inactive account, report restrictions, assigned applications, and the payment entry route through Collections.
+3. Add a customer profile, classify and unclassify it, confirm blacklist reporting, then supply employment data. Compare a borrower with missing history against one with paid and late installments.
+4. Check each interest method, zero rate, boundary amounts and the example above. Compare calculator, contract, first installment fee and schedule totals. Change a product after release and compare the saved loan again.
+5. Review requests at the configured limit and one cent higher. Verify rejection reasons, conditional approval, full document checks, officer recommendation, admin decision, reopening reason and audit entries.
+6. Post a partial advance, a payment on the grace boundary and one three days late. Compare the receipt and allocations to the ledger. Try an overpayment and incomplete settlement. Confirm rollback on failure and Paid after full settlement.
+7. Defer an overdue loan. Compare old and new due dates, carried penalties, paid rows, principal and audit history. Reconcile filtered CSV totals to receipts and dashboard metrics.
