@@ -12,6 +12,7 @@ namespace LendingSystem.Core
         public string ProfileId { get; set; }
         public string BorrowerAccountId { get; set; }
         public string BorrowerName { get; set; }
+        public string LoanProductId { get; set; }
         public string LoanProduct { get; set; }
         public decimal RequestedAmount { get; set; }
         public string Purpose { get; set; }

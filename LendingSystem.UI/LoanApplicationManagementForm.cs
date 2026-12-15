@@ -107,7 +107,7 @@ namespace LendingSystem.UI
             if (String.IsNullOrEmpty(id)) { MessageBox.Show(this, "Select an application first."); return; }
             var application = service.GetAll().FirstOrDefault(item => item.Id == id);
             if (application == null) return;
-            var product = products.GetProducts().FirstOrDefault(p => p.Name == application.LoanProduct);
+            var product = products.GetProducts().FirstOrDefault(p => p.Id == application.LoanProductId);
             if (product != null && application.Status != "Active" && application.Status != "Paid")
                 foreach (var doc in product.RequiredDocuments.Except(application.DocumentsProvided).ToList())
                 {

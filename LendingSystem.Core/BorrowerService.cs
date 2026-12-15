@@ -43,10 +43,9 @@ namespace LendingSystem.Core
                     });
                     changed = true;
                 }
-                else if (profile.AccountUsername != account.Username || String.IsNullOrWhiteSpace(profile.FullName))
+                else if (String.IsNullOrWhiteSpace(profile.FullName))
                 {
-                    profile.AccountUsername = account.Username;
-                    if (String.IsNullOrWhiteSpace(profile.FullName)) profile.FullName = account.DisplayName;
+                    profile.FullName = account.DisplayName;
                     changed = true;
                 }
             }

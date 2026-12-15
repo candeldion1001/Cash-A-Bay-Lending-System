@@ -38,7 +38,7 @@ namespace LendingSystem.Core
             var disbursement = repository.GetDisbursement(application.Id);
             if (schedule.Count == 0 && application.Status == "Active")
             {
-                var product = products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
+                var product = products.GetProducts(false).FirstOrDefault(p => p.Id == application.LoanProductId);
                 if (product == null) throw new InvalidOperationException("The loan product for this application could not be found.");
 
                 var principal = disbursement == null ? application.RequestedAmount : disbursement.Principal;
@@ -61,7 +61,7 @@ namespace LendingSystem.Core
                 repository.CreateScheduleIfMissing(schedule);
                 schedule = repository.GetSchedule(application.Id).OrderBy(i => i.InstallmentNumber).ToList();
             }
-            var productSettings = disbursement != null && disbursement.DailyPenaltyRate.HasValue ? null : products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
+            var productSettings = disbursement != null && disbursement.DailyPenaltyRate.HasValue ? null : products.GetProducts(false).FirstOrDefault(p => p.Id == application.LoanProductId);
             if (schedule.Count == 0) return schedule;
             bool daily = disbursement != null && disbursement.DailyPenaltyRate.HasValue;
             if (!daily && productSettings == null) return schedule;

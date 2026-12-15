@@ -41,7 +41,7 @@ namespace LendingSystem.Core
         public string Employer { get; set; }
         public decimal Income { get; set; }
         public DateTime? Since { get; set; }
-        public Guarantor Guarantor { get; set; } = new Guarantor();
+        public List<Guarantor> Guarantors { get; } = new List<Guarantor>();
         public string Category { get; set; } = "Regular";
         public string Reason { get; set; }
     }

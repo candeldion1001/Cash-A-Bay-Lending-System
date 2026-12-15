@@ -35,7 +35,7 @@ namespace LendingSystem.Data
 
     public sealed class MySqlBorrowerRepository : IBorrowerRepository
     {
-        public IList<BorrowerProfile> LoadAll(){var rows=new List<BorrowerProfile>();using(var c=MySqlDatabase.Open())using(var q=new MySqlCommand("SELECT id,account_id,account_username,full_name,phone,email,address,identification_type,identification_number,is_archived,created_at,archived_at FROM borrowers",c))using(var r=q.ExecuteReader())while(r.Read())rows.Add(new BorrowerProfile{Id=r.GetString(0),AccountId=r.IsDBNull(1)?null:r.GetString(1),AccountUsername=r.IsDBNull(2)?null:r.GetString(2),FullName=r.GetString(3),Phone=r.IsDBNull(4)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/Phone",r.GetString(4)),Email=r.IsDBNull(5)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/Email",r.GetString(5)),Address=r.IsDBNull(6)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/Address",r.GetString(6)),IdentificationType=r.IsDBNull(7)?null:r.GetString(7),IdentificationNumber=r.IsDBNull(8)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/IdentificationNumber",r.GetString(8)),IsArchived=r.GetBoolean(9),CreatedAt=r.GetDateTime(10),ArchivedAt=r.IsDBNull(11)?(DateTime?)null:r.GetDateTime(11)});return rows;}
+        public IList<BorrowerProfile> LoadAll(){var rows=new List<BorrowerProfile>();using(var c=MySqlDatabase.Open())using(var q=new MySqlCommand("SELECT b.id,b.account_id,u.username,b.full_name,b.phone,b.email,b.address,b.identification_type,b.identification_number,(b.archived_at IS NOT NULL),b.created_at,b.archived_at FROM borrowers b LEFT JOIN user_accounts u ON u.id=b.account_id",c))using(var r=q.ExecuteReader())while(r.Read())rows.Add(new BorrowerProfile{Id=r.GetString(0),AccountId=r.IsDBNull(1)?null:r.GetString(1),AccountUsername=r.IsDBNull(2)?null:r.GetString(2),FullName=r.GetString(3),Phone=r.IsDBNull(4)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/Phone",r.GetString(4)),Email=r.IsDBNull(5)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/Email",r.GetString(5)),Address=r.IsDBNull(6)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/Address",r.GetString(6)),IdentificationType=r.IsDBNull(7)?null:r.GetString(7),IdentificationNumber=r.IsDBNull(8)?null:CustomerPrivacy.Reveal(r.GetString(0)+"/IdentificationNumber",r.GetString(8)),IsArchived=r.GetBoolean(9),CreatedAt=r.GetDateTime(10),ArchivedAt=r.IsDBNull(11)?(DateTime?)null:r.GetDateTime(11)});return rows;}
         public void SaveAll(IList<BorrowerProfile> borrowers)
         {
             using(var c=MySqlDatabase.Open())
@@ -43,18 +43,16 @@ namespace LendingSystem.Data
             {
                 foreach(var b in borrowers)
                 {
-                    using(var q=new MySqlCommand("INSERT INTO borrowers(id,account_id,account_username,full_name,phone,email,address,identification_type,identification_number,is_archived,created_at,archived_at) VALUES(@id,@account,@username,@name,@phone,@email,@address,@idtype,@idnumber,@archived,@created,@archivedat) ON DUPLICATE KEY UPDATE account_id=VALUES(account_id),account_username=VALUES(account_username),full_name=VALUES(full_name),phone=VALUES(phone),email=VALUES(email),address=VALUES(address),identification_type=VALUES(identification_type),identification_number=VALUES(identification_number),is_archived=VALUES(is_archived),archived_at=VALUES(archived_at)",c,tx))
+                    using(var q=new MySqlCommand("INSERT INTO borrowers(id,account_id,full_name,phone,email,address,identification_type,identification_number,created_at,archived_at) VALUES(@id,@account,@name,@phone,@email,@address,@idtype,@idnumber,@created,@archivedat) ON DUPLICATE KEY UPDATE account_id=VALUES(account_id),full_name=VALUES(full_name),phone=VALUES(phone),email=VALUES(email),address=VALUES(address),identification_type=VALUES(identification_type),identification_number=VALUES(identification_number),archived_at=VALUES(archived_at)",c,tx))
                     {
                         q.Parameters.AddWithValue("@id",b.Id);
                         q.Parameters.AddWithValue("@account",String.IsNullOrWhiteSpace(b.AccountId)?(object)DBNull.Value:b.AccountId);
-                        q.Parameters.AddWithValue("@username",(object)b.AccountUsername??DBNull.Value);
                         q.Parameters.AddWithValue("@name",b.FullName);
                         q.Parameters.AddWithValue("@phone",CustomerPrivacy.Protect(b.Id+"/Phone", b.Phone));
                         q.Parameters.AddWithValue("@email",CustomerPrivacy.Protect(b.Id+"/Email", b.Email));
                         q.Parameters.AddWithValue("@address",CustomerPrivacy.Protect(b.Id+"/Address", b.Address));
                         q.Parameters.AddWithValue("@idtype",(object)b.IdentificationType??DBNull.Value);
                         q.Parameters.AddWithValue("@idnumber",CustomerPrivacy.Protect(b.Id+"/IdentificationNumber", b.IdentificationNumber));
-                        q.Parameters.AddWithValue("@archived",b.IsArchived);
                         q.Parameters.AddWithValue("@created",b.CreatedAt);
                         q.Parameters.AddWithValue("@archivedat",(object)b.ArchivedAt??DBNull.Value);
                         q.ExecuteNonQuery();
@@ -73,13 +71,13 @@ namespace LendingSystem.Data
             var rows = new List<LoanApplication>();
             using (var c = MySqlDatabase.Open())
             {
-                using (var q = new MySqlCommand("SELECT id,reference,borrower_account_id,borrower_name,loan_product,requested_amount,purpose,term_months,desired_release_date,co_maker,collateral_notes,status,submitted_at,review_notes,profile_id,officer_id FROM loan_applications", c))
+                using (var q = new MySqlCommand("SELECT id,reference,borrower_account_id,borrower_name,loan_product,requested_amount,purpose,term_months,desired_release_date,co_maker,collateral_notes,status,submitted_at,review_notes,profile_id,officer_id,loan_product_id FROM loan_application_details", c))
                 using (var r = q.ExecuteReader())
                     while (r.Read())
                         rows.Add(new LoanApplication
                         {
                             Id = r.GetString(0), Reference = r.GetString(1), BorrowerAccountId = r.IsDBNull(2) ? null : r.GetString(2),
-                            BorrowerName = r.GetString(3), LoanProduct = r.GetString(4), RequestedAmount = r.GetDecimal(5),
+                            BorrowerName = r.GetString(3), LoanProduct = r.GetString(4), LoanProductId = r.GetString(16), RequestedAmount = r.GetDecimal(5),
                             Purpose = r.GetString(6), TermMonths = r.GetInt32(7), DesiredReleaseDate = r.GetDateTime(8),
                             CoMaker = r.IsDBNull(9) ? null : r.GetString(9), CollateralNotes = r.IsDBNull(10) ? null : r.GetString(10),
                             Status = r.GetString(11), SubmittedAt = r.GetDateTime(12), ProfileId = r.IsDBNull(14) ? null : r.GetString(14), OfficerId = r.IsDBNull(15) ? null : r.GetString(15), ReviewNotes = r.IsDBNull(13) ? null : r.GetString(13)
@@ -126,7 +124,7 @@ namespace LendingSystem.Data
         {
             var rows = new List<LoanDisbursement>();
             using (var c = MySqlDatabase.Open())
-            using (var q = new MySqlCommand("SELECT id,reference,application_id,application_reference,borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by,calculation_method,daily_penalty_rate,grace_days FROM loan_disbursements ORDER BY disbursed_at DESC", c))
+            using (var q = new MySqlCommand("SELECT id,reference,application_id,(SELECT a.reference FROM loan_applications a WHERE a.id=loan_disbursements.application_id),borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by,calculation_method,daily_penalty_rate,grace_days FROM loan_disbursements ORDER BY disbursed_at DESC", c))
             using (var r = q.ExecuteReader())
                 while (r.Read()) rows.Add(new LoanDisbursement
                 {
@@ -153,10 +151,10 @@ namespace LendingSystem.Data
                 }
                 if ((currentStatus != "Approved" && currentStatus != "Approved with Conditions") || currentStatus != previousStatus)
                     throw new InvalidOperationException("The application's approval changed. Refresh the disbursement list and prepare the release again.");
-                using (var q = new MySqlCommand("INSERT INTO loan_disbursements(id,reference,application_id,application_reference,borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by,calculation_method,daily_penalty_rate,grace_days) VALUES(@id,@reference,@application,@appref,@borrower,@product,@interesttype,@principal,@rate,@fee,@monthly,@total,@term,@date,@staff,@calc,@daily,@days)", c, tx))
+                using (var q = new MySqlCommand("INSERT INTO loan_disbursements(id,reference,application_id,borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by,calculation_method,daily_penalty_rate,grace_days) VALUES(@id,@reference,@application,@borrower,@product,@interesttype,@principal,@rate,@fee,@monthly,@total,@term,@date,@staff,@calc,@daily,@days)", c, tx))
                 {
                     q.Parameters.AddWithValue("@id", disbursement.Id); q.Parameters.AddWithValue("@reference", disbursement.Reference);
-                    q.Parameters.AddWithValue("@application", disbursement.ApplicationId); q.Parameters.AddWithValue("@appref", disbursement.ApplicationReference);
+                    q.Parameters.AddWithValue("@application", disbursement.ApplicationId);
                     q.Parameters.AddWithValue("@borrower", disbursement.BorrowerName); q.Parameters.AddWithValue("@product", disbursement.LoanProduct);
                     q.Parameters.AddWithValue("@daily", disbursement.DailyPenaltyRate);
                     q.Parameters.AddWithValue("@days", disbursement.GraceDays);
@@ -197,9 +195,22 @@ namespace LendingSystem.Data
             {
                 foreach(var a in apps)
                 {
-                    using (var lookup = new MySqlCommand(@"SELECT b.id,b.is_archived,x.borrower_id
+                    // Registration can precede the first visit to Customer Management.
+                    if (a.ProfileId == null && !String.IsNullOrEmpty(a.BorrowerAccountId))
+                    {
+                        using (var ensure = new MySqlCommand(@"INSERT INTO borrowers(id,account_id,full_name,created_at)
+                            SELECT @id,u.id,u.display_name,UTC_TIMESTAMP() FROM user_accounts u
+                            WHERE u.id=@account AND u.role='Borrower' AND u.is_active=1
+                            ON DUPLICATE KEY UPDATE account_id=VALUES(account_id)", c, tx))
+                        {
+                            ensure.Parameters.AddWithValue("@id", Guid.NewGuid().ToString("N"));
+                            ensure.Parameters.AddWithValue("@account", a.BorrowerAccountId);
+                            ensure.ExecuteNonQuery();
+                        }
+                    }
+                    using (var lookup = new MySqlCommand(@"SELECT b.id,(b.archived_at IS NOT NULL),x.borrower_id
                         FROM borrowers b LEFT JOIN borrower_blacklist x ON x.borrower_id=b.id
-                        WHERE b.id=@profile OR b.account_id=@account FOR UPDATE", c, tx))
+                        WHERE (@profile IS NULL OR b.id=@profile) AND (b.account_id <=> @account) AND (@profile IS NOT NULL OR @account IS NOT NULL) FOR UPDATE", c, tx))
                     {
                         lookup.Parameters.AddWithValue("@profile",(object)a.ProfileId ?? DBNull.Value);
                         lookup.Parameters.AddWithValue("@account",(object)a.BorrowerAccountId ?? DBNull.Value);
@@ -212,18 +223,17 @@ namespace LendingSystem.Data
                                 a.ProfileId = r.GetString(0);
                                 if (r.Read()) throw new InvalidOperationException("Borrower identifiers do not match.");
                             }
-                            else if (a.ProfileId != null || String.IsNullOrEmpty(a.BorrowerAccountId))
+                            else
                                 throw new InvalidOperationException("Select a valid customer.");
                         }
                     }
-                    using(var q=new MySqlCommand("INSERT INTO loan_applications(id,reference,borrower_account_id,borrower_name,loan_product,requested_amount,purpose,term_months,desired_release_date,co_maker,collateral_notes,status,submitted_at,review_notes,profile_id) VALUES(@id,@ref,@account,@name,@product,@amount,@purpose,@term,@release,@comaker,@collateral,@status,@submitted,@notes,@profile)",c,tx))
+                    using(var q=new MySqlCommand("INSERT INTO loan_applications(id,reference,name_at_submission,loan_product_id,requested_amount,purpose,term_months,desired_release_date,co_maker,collateral_notes,status,submitted_at,review_notes,profile_id) VALUES(@id,@ref,@name,@product,@amount,@purpose,@term,@release,@comaker,@collateral,@status,@submitted,@notes,@profile)",c,tx))
                     {
                         q.Parameters.AddWithValue("@id",a.Id);
                         q.Parameters.AddWithValue("@profile",(object)a.ProfileId ?? DBNull.Value);
                         q.Parameters.AddWithValue("@ref",a.Reference);
-                        q.Parameters.AddWithValue("@account",String.IsNullOrWhiteSpace(a.BorrowerAccountId)?(object)DBNull.Value:a.BorrowerAccountId);
                         q.Parameters.AddWithValue("@name",a.BorrowerName);
-                        q.Parameters.AddWithValue("@product",a.LoanProduct);
+                        q.Parameters.AddWithValue("@product",a.LoanProductId);
                         q.Parameters.AddWithValue("@amount",a.RequestedAmount);
                         q.Parameters.AddWithValue("@purpose",a.Purpose);
                         q.Parameters.AddWithValue("@term",a.TermMonths);
@@ -273,7 +283,7 @@ namespace LendingSystem.Data
         private static IList<PaymentRecord> Load(string filter, string parameter, string value)
         {
             var rows = new List<PaymentRecord>();
-            var sql = "SELECT p.id,p.reference,p.loan_application_id,a.reference,a.borrower_name,p.amount,p.payment_method,p.paid_at,p.recorded_by,COALESCE(x.payment_type,'Regular'),COALESCE(x.interest_amount,0),COALESCE(x.principal_amount,0),COALESCE(x.penalty_amount,0),COALESCE(x.charges_amount,0) FROM loan_payments p JOIN loan_applications a ON a.id=p.loan_application_id LEFT JOIN (SELECT payment_id,MAX(payment_type) payment_type,SUM(interest_amount) interest_amount,SUM(principal_amount) principal_amount,SUM(penalty_amount) penalty_amount,SUM(charges_amount) charges_amount FROM loan_payment_allocations GROUP BY payment_id) x ON x.payment_id=p.id WHERE " + filter + " ORDER BY p.paid_at DESC";
+            var sql = "SELECT p.id,p.reference,p.loan_application_id,a.reference,a.borrower_name,p.amount,p.payment_method,p.paid_at,p.recorded_by,p.payment_type,COALESCE(x.interest_amount,0),COALESCE(x.principal_amount,0),COALESCE(x.penalty_amount,0),COALESCE(x.charges_amount,0) FROM loan_payments p JOIN loan_application_details a ON a.id=p.loan_application_id LEFT JOIN (SELECT payment_id,SUM(interest_amount) interest_amount,SUM(principal_amount) principal_amount,SUM(penalty_amount) penalty_amount,SUM(charges_amount) charges_amount FROM loan_payment_allocations GROUP BY payment_id) x ON x.payment_id=p.id WHERE " + filter + " ORDER BY p.paid_at DESC";
             using (var c = MySqlDatabase.Open())
             using (var q = new MySqlCommand(sql, c))
             {
@@ -295,7 +305,7 @@ namespace LendingSystem.Data
         {
             var result = new List<LoanInstallment>();
             using (var c = MySqlDatabase.Open())
-            using (var q = new MySqlCommand("SELECT id,loan_application_id,installment_no,due_date,principal_due,interest_due,penalty_due,charges_due,principal_paid,interest_paid,penalty_paid,charges_paid,status,carried_penalty FROM loan_payment_schedule WHERE loan_application_id=@application ORDER BY installment_no", c))
+            using (var q = new MySqlCommand("SELECT id,loan_application_id,installment_no,due_date,principal_due,interest_due,penalty_due,charges_due,principal_paid,interest_paid,penalty_paid,charges_paid,status,carried_penalty FROM loan_installment_balances WHERE loan_application_id=@application ORDER BY installment_no", c))
             {
                 q.Parameters.AddWithValue("@application", applicationId);
                 using (var r = q.ExecuteReader()) while (r.Read()) result.Add(new LoanInstallment
@@ -326,7 +336,7 @@ namespace LendingSystem.Data
         public LoanDisbursement GetDisbursement(string applicationId)
         {
             using (var c = MySqlDatabase.Open())
-            using (var q = new MySqlCommand("SELECT id,reference,application_id,application_reference,borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by,calculation_method,daily_penalty_rate,grace_days FROM loan_disbursements WHERE application_id=@application LIMIT 1", c))
+            using (var q = new MySqlCommand("SELECT id,reference,application_id,(SELECT a.reference FROM loan_applications a WHERE a.id=loan_disbursements.application_id),borrower_name,loan_product,interest_type,principal,annual_interest_rate,service_charge,monthly_installment,total_payable,term_months,disbursed_at,recorded_by,calculation_method,daily_penalty_rate,grace_days FROM loan_disbursements WHERE application_id=@application LIMIT 1", c))
             {
                 q.Parameters.AddWithValue("@application", applicationId);
                 using (var r = q.ExecuteReader())
@@ -344,7 +354,7 @@ namespace LendingSystem.Data
         internal static void InsertSchedule(MySqlConnection c, MySqlTransaction tx, IEnumerable<LoanInstallment> schedule)
         {
                 foreach (var item in schedule)
-                    using (var q = new MySqlCommand("INSERT IGNORE INTO loan_payment_schedule(id,loan_application_id,installment_no,due_date,principal_due,interest_due,penalty_due,charges_due,principal_paid,interest_paid,penalty_paid,charges_paid,status) VALUES(@id,@application,@number,@date,@principal,@interest,0,@charges,0,0,0,0,'Upcoming')", c, tx))
+                    using (var q = new MySqlCommand("INSERT IGNORE INTO loan_payment_schedule(id,loan_application_id,installment_no,due_date,principal_due,interest_due,penalty_due,charges_due) VALUES(@id,@application,@number,@date,@principal,@interest,0,@charges)", c, tx))
                     {
                         q.Parameters.AddWithValue("@id", item.Id); q.Parameters.AddWithValue("@application", item.LoanApplicationId);
                         q.Parameters.AddWithValue("@number", item.InstallmentNumber); q.Parameters.AddWithValue("@date", item.DueDate.Date);
@@ -366,9 +376,15 @@ namespace LendingSystem.Data
 
         public void UpdateScheduleState(IList<LoanInstallment> schedule)
         {
+            if (schedule.Count == 0) return;
             using (var c = MySqlDatabase.Open())
             using (var tx = c.BeginTransaction())
             {
+                using (var q = new MySqlCommand("SELECT status FROM loan_applications WHERE id=@id FOR UPDATE", c, tx))
+                {
+                    q.Parameters.AddWithValue("@id", schedule[0].LoanApplicationId);
+                    if (Convert.ToString(q.ExecuteScalar()) != "Active") return;
+                }
                 SaveScheduleState(c, tx, schedule, false);
                 tx.Commit();
             }
@@ -376,12 +392,46 @@ namespace LendingSystem.Data
 
         private static void SaveScheduleState(MySqlConnection c, MySqlTransaction tx, IList<LoanInstallment> schedule, bool posting)
         {
-                foreach (var item in schedule)
-                    using (var q = new MySqlCommand("UPDATE loan_payment_schedule SET penalty_due=@penalty,status=@status WHERE id=@id AND due_date=@due AND principal_paid+interest_paid+charges_paid+penalty_paid=@paid", c, tx))
+            // All payment and deferral writers lock the application first. Check the
+            // preview against the allocation ledger before changing any assessments.
+            var items = schedule.ToDictionary(item => item.Id);
+            var changes = new List<LoanInstallment>();
+            using (var q = new MySqlCommand(@"SELECT s.id,s.due_date,s.penalty_due,
+                COALESCE(x.principal_paid+x.interest_paid+x.charges_paid+x.penalty_paid,0)
+                FROM loan_payment_schedule s LEFT JOIN installment_payments x ON x.installment_id=s.id
+                WHERE s.loan_application_id=@application FOR UPDATE", c, tx))
+            {
+                q.Parameters.AddWithValue("@application", schedule[0].LoanApplicationId);
+                using (var r = q.ExecuteReader())
+                {
+                    while (r.Read())
                     {
-                        q.Parameters.AddWithValue("@due", item.DueDate.Date); q.Parameters.AddWithValue("@paid", item.TotalPaid);
-                        q.Parameters.AddWithValue("@penalty", item.PenaltyDue); q.Parameters.AddWithValue("@status", item.Status); q.Parameters.AddWithValue("@id", item.Id); if (q.ExecuteNonQuery() != 1 && posting) throw new InvalidOperationException("Schedule changed. Reload the loan.");
+                        LoanInstallment item;
+                        if (!items.TryGetValue(r.GetString(0), out item) || item.DueDate.Date != r.GetDateTime(1).Date
+                            || item.TotalPaid != r.GetDecimal(3))
+                        {
+                            if (posting) throw new InvalidOperationException("Schedule changed. Reload the loan.");
+                            return;
+                        }
+                        items.Remove(item.Id);
+                        if (item.PenaltyDue != r.GetDecimal(2)) changes.Add(item);
                     }
+                }
+            }
+            if (items.Count > 0)
+            {
+                if (posting) throw new InvalidOperationException("Refresh the installment schedule.");
+                return;
+            }
+            foreach (var item in changes)
+            {
+                using (var q = new MySqlCommand("UPDATE loan_payment_schedule SET penalty_due=@penalty WHERE id=@id", c, tx))
+                {
+                    q.Parameters.AddWithValue("@penalty", item.PenaltyDue);
+                    q.Parameters.AddWithValue("@id", item.Id);
+                    q.ExecuteNonQuery();
+                }
+            }
         }
 
         public void Record(PaymentRecord payment, IList<PaymentAllocation> allocations, IList<LoanInstallment> schedule)
@@ -398,16 +448,11 @@ namespace LendingSystem.Data
                     status = Convert.ToString(result);
                 }
                 if (status != "Active") throw new InvalidOperationException("Payments can only be posted to an active loan.");
-                var lockedRows = new List<string>();
-                using (var q = new MySqlCommand("SELECT id FROM loan_payment_schedule WHERE loan_application_id=@application FOR UPDATE", c, tx))
-                {
-                    q.Parameters.AddWithValue("@application", payment.LoanApplicationId);
-                    using (var r = q.ExecuteReader()) while (r.Read()) lockedRows.Add(r.GetString(0));
-                }
-                if (lockedRows.Count != schedule.Count) throw new InvalidOperationException("Refresh the installment schedule.");
+                if (schedule.Count == 0 || schedule.Any(item => item.LoanApplicationId != payment.LoanApplicationId))
+                    throw new InvalidOperationException("Refresh the installment schedule.");
                 SaveScheduleState(c, tx, schedule, true);
                 decimal currentBalance;
-                using (var q = new MySqlCommand("SELECT COALESCE(SUM((principal_due-principal_paid)+(interest_due-interest_paid)+(penalty_due-penalty_paid)+(charges_due-charges_paid)),0) FROM loan_payment_schedule WHERE loan_application_id=@application", c, tx))
+                using (var q = new MySqlCommand("SELECT COALESCE(SUM((principal_due-principal_paid)+(interest_due-interest_paid)+(penalty_due-penalty_paid)+(charges_due-charges_paid)),0) FROM loan_installment_balances WHERE loan_application_id=@application", c, tx))
                 {
                     q.Parameters.AddWithValue("@application", payment.LoanApplicationId); currentBalance = Convert.ToDecimal(q.ExecuteScalar());
                 }
@@ -421,31 +466,35 @@ namespace LendingSystem.Data
                     q.Parameters.AddWithValue("@year", receiptYear);
                     payment.Reference = "OR-" + receiptYear + "-" + Convert.ToInt64(q.ExecuteScalar()).ToString("D6");
                 }
-                using (var q = new MySqlCommand("INSERT INTO loan_payments(id,reference,loan_application_id,amount,payment_method,paid_at,recorded_by) VALUES(@id,@reference,@application,@amount,@method,@paid,@staff)", c, tx))
+                using (var q = new MySqlCommand("INSERT INTO loan_payments(id,reference,loan_application_id,amount,payment_method,paid_at,recorded_by,payment_type) VALUES(@id,@reference,@application,@amount,@method,@paid,@staff,@type)", c, tx))
                 {
                     q.Parameters.AddWithValue("@id", payment.Id); q.Parameters.AddWithValue("@reference", payment.Reference);
                     q.Parameters.AddWithValue("@application", payment.LoanApplicationId); q.Parameters.AddWithValue("@amount", payment.Amount);
+                    q.Parameters.AddWithValue("@type", payment.PaymentType);
                     q.Parameters.AddWithValue("@method", payment.Method); q.Parameters.AddWithValue("@paid", payment.PaidAt);
                     q.Parameters.AddWithValue("@staff", payment.RecordedBy); q.ExecuteNonQuery();
                 }
                 foreach (var allocation in allocations)
                 {
-                    using (var q = new MySqlCommand("UPDATE loan_payment_schedule SET interest_paid=interest_paid+@interest,principal_paid=principal_paid+@principal,penalty_paid=penalty_paid+@penalty,charges_paid=charges_paid+@charges WHERE id=@installment AND loan_application_id=@application AND interest_paid+@interest<=interest_due AND principal_paid+@principal<=principal_due AND penalty_paid+@penalty<=penalty_due AND charges_paid+@charges<=charges_due", c, tx))
+                    using (var q = new MySqlCommand(@"SELECT COUNT(*) FROM loan_installment_balances
+                        WHERE id=@installment AND loan_application_id=@application
+                        AND interest_paid+@interest<=interest_due AND principal_paid+@principal<=principal_due
+                        AND penalty_paid+@penalty<=penalty_due AND charges_paid+@charges<=charges_due", c, tx))
                     {
                         q.Parameters.AddWithValue("@interest", allocation.Interest); q.Parameters.AddWithValue("@principal", allocation.Principal);
                         q.Parameters.AddWithValue("@penalty", allocation.Penalty); q.Parameters.AddWithValue("@charges", allocation.Charges);
                         q.Parameters.AddWithValue("@installment", allocation.InstallmentId); q.Parameters.AddWithValue("@application", payment.LoanApplicationId);
-                        if (q.ExecuteNonQuery() != 1) throw new InvalidOperationException("The payment schedule changed while posting. Refresh and try again.");
+                        if (Convert.ToInt32(q.ExecuteScalar()) != 1) throw new InvalidOperationException("The payment schedule changed while posting. Refresh and try again.");
                     }
-                    using (var q = new MySqlCommand("INSERT INTO loan_payment_allocations(payment_id,installment_id,payment_type,interest_amount,principal_amount,penalty_amount,charges_amount) VALUES(@payment,@installment,@type,@interest,@principal,@penalty,@charges)", c, tx))
+                    using (var q = new MySqlCommand("INSERT INTO loan_payment_allocations(payment_id,installment_id,interest_amount,principal_amount,penalty_amount,charges_amount) VALUES(@payment,@installment,@interest,@principal,@penalty,@charges)", c, tx))
                     {
-                        q.Parameters.AddWithValue("@payment", payment.Id); q.Parameters.AddWithValue("@installment", allocation.InstallmentId); q.Parameters.AddWithValue("@type", payment.PaymentType);
+                        q.Parameters.AddWithValue("@payment", payment.Id); q.Parameters.AddWithValue("@installment", allocation.InstallmentId);
                         q.Parameters.AddWithValue("@interest", allocation.Interest); q.Parameters.AddWithValue("@principal", allocation.Principal);
                         q.Parameters.AddWithValue("@penalty", allocation.Penalty); q.Parameters.AddWithValue("@charges", allocation.Charges); q.ExecuteNonQuery();
                     }
                 }
                 decimal remainingAfterPayment;
-                using (var q = new MySqlCommand("SELECT COALESCE(SUM((principal_due-principal_paid)+(interest_due-interest_paid)+(penalty_due-penalty_paid)+(charges_due-charges_paid)),0) FROM loan_payment_schedule WHERE loan_application_id=@application", c, tx))
+                using (var q = new MySqlCommand("SELECT COALESCE(SUM((principal_due-principal_paid)+(interest_due-interest_paid)+(penalty_due-penalty_paid)+(charges_due-charges_paid)),0) FROM loan_installment_balances WHERE loan_application_id=@application", c, tx))
                 {
                     q.Parameters.AddWithValue("@application", payment.LoanApplicationId); remainingAfterPayment = Convert.ToDecimal(q.ExecuteScalar());
                 }
@@ -457,12 +506,6 @@ namespace LendingSystem.Data
                     {
                         q.Parameters.AddWithValue("@application", payment.LoanApplicationId); q.Parameters.AddWithValue("@notes", "Loan balance settled by receipt " + payment.Reference + "."); q.ExecuteNonQuery();
                     }
-                }
-                using (var q = new MySqlCommand(@"UPDATE loan_payment_schedule SET status='Paid' WHERE loan_application_id=@application
-                    AND principal_due+interest_due+charges_due+penalty_due=principal_paid+interest_paid+charges_paid+penalty_paid", c, tx))
-                {
-                    q.Parameters.AddWithValue("@application", payment.LoanApplicationId);
-                    q.ExecuteNonQuery();
                 }
                 tx.Commit();
             }
@@ -484,7 +527,8 @@ namespace LendingSystem.Data
                         find.Parameters.AddWithValue("@name",p.Name);
                         find.Parameters.AddWithValue("@id",p.Id);
                         var existing=find.ExecuteScalar();
-                        if(existing!=null&&existing!=System.DBNull.Value)p.Id=System.Convert.ToString(existing);
+                        if (existing != null && existing != DBNull.Value)
+                            throw new InvalidOperationException("Another product already uses this name. Refresh the product list.");
                     }
                     using(var q=new MySqlCommand("INSERT INTO loan_products(id,name,interest_type,annual_interest_rate,processing_fee,minimum_amount,maximum_amount,collateral_required,grace_period_days,late_penalty_rate,is_active,calculation_method) VALUES(@id,@name,@type,@rate,@fee,@min,@max,@collateral,@grace,@penalty,@active,@calc) ON DUPLICATE KEY UPDATE calculation_method=VALUES(calculation_method), name=VALUES(name),interest_type=VALUES(interest_type),annual_interest_rate=VALUES(annual_interest_rate),processing_fee=VALUES(processing_fee),minimum_amount=VALUES(minimum_amount),maximum_amount=VALUES(maximum_amount),collateral_required=VALUES(collateral_required),grace_period_days=VALUES(grace_period_days),late_penalty_rate=VALUES(late_penalty_rate),is_active=VALUES(is_active)",c,tx))
                     {
