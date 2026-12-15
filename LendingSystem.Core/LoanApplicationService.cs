@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -11,7 +11,6 @@ namespace LendingSystem.Core
         void SetDocumentVerification(string applicationId, string documentName, string status, string notes);
         IDictionary<string, string> GetDocumentVerification(string applicationId);
         IList<string> GetStatusHistory(string applicationId);
-        void AddStatusHistory(string applicationId, string previousStatus, string newStatus, string notes);
         IList<LoanDisbursement> GetDisbursements();
         void RecordDisbursement(LoanDisbursement disbursement, string previousStatus, string notes);
     }
@@ -43,34 +42,21 @@ namespace LendingSystem.Core
             if (products != null)
             {
                 products.ValidateApplication(application.LoanProduct, application.RequestedAmount, application.TermMonths);
-                var allowedDocuments = products.GetProducts(true)
-                    .First(product => product.Name == application.LoanProduct).RequiredDocuments;
+                var selected = products.GetProducts(true).First(product => product.Name == application.LoanProduct);
+                if (selected.CollateralRequired && String.IsNullOrWhiteSpace(application.CollateralNotes))
+                    throw new ArgumentException("Enter the required collateral details.");
+                var allowedDocuments = selected.RequiredDocuments;
                 if ((application.DocumentsProvided ?? new List<string>())
                     .Except(allowedDocuments, StringComparer.OrdinalIgnoreCase).Any())
                     throw new ArgumentException("Choose documents from the selected loan product's required-document list.");
             }
-            var list = repository.LoadAll();
+            if (application.RequestedAmount != Math.Round(application.RequestedAmount, 2)) throw new ArgumentException("Use at most two decimal places.");
             application.Id = String.IsNullOrWhiteSpace(application.Id) ? Guid.NewGuid().ToString("N") : application.Id;
             application.Reference = "APP-" + DateTime.Now.ToString("yyyyMMdd") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant();
             application.BorrowerName = application.BorrowerName.Trim(); application.Purpose = application.Purpose.Trim();
             application.CoMaker = (application.CoMaker ?? String.Empty).Trim(); application.CollateralNotes = (application.CollateralNotes ?? String.Empty).Trim();
-            application.Status = "Pending"; application.SubmittedAt = DateTime.Now; list.Add(application); repository.SaveAll(list);
-            repository.AddStatusHistory(application.Id, null, "Pending", "Application submitted.");
+            application.Status = "Pending"; application.SubmittedAt = DateTime.Now; repository.SaveAll(new[] { application });
             return application;
-        }
-
-        public void UpdateStatus(string id, string status, string notes)
-        {
-            var valid = new[] { "Under Review", "Pending Level 2 Approval", "Approved", "Approved with Conditions", "Rejected", "Cancelled" };
-            if (!valid.Contains(status)) throw new ArgumentException("Choose a valid application status.");
-            if ((status == "Rejected" || status == "Approved with Conditions") && String.IsNullOrWhiteSpace(notes))
-                throw new ArgumentException(status == "Rejected" ? "A rejection reason is required." : "Approval conditions are required.");
-            var all = repository.LoadAll(); var application = all.FirstOrDefault(a => a.Id == id);
-            if (application == null) throw new InvalidOperationException("The selected application no longer exists.");
-            if (application.Status == "Active" || application.Status == "Paid") throw new InvalidOperationException("A disbursed loan cannot be changed through application review.");
-            var previous = application.Status;
-            application.Status = status; application.ReviewNotes = (notes ?? String.Empty).Trim(); repository.SaveAll(all);
-            repository.AddStatusHistory(application.Id, previous, status, application.ReviewNotes);
         }
 
         public void VerifyDocument(string applicationId, string documentName, bool verified, string notes)
@@ -100,13 +86,18 @@ namespace LendingSystem.Core
 
             var product = products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
             if (product == null) throw new InvalidOperationException("The loan product could not be found.");
-            var computation = LoanComputationService.Calculate(application.RequestedAmount, product.AnnualInterestRate, product.ProcessingFee, application.TermMonths);
+            if (product.RequiredDocuments.Any(name => !verification.ContainsKey(name) || verification[name] != "Verified"))
+                throw new InvalidOperationException("All required documents must be submitted and verified before release.");
+            if (product.CollateralRequired && String.IsNullOrWhiteSpace(application.CollateralNotes))
+                throw new InvalidOperationException("Collateral details are required.");
+            var computation = LoanComputationService.Calculate(application.RequestedAmount, product.AnnualInterestRate, product.ProcessingFee, application.TermMonths, product.CalculationMethod);
             return new LoanDisbursement
             {
                 Id = Guid.NewGuid().ToString("N"),
                 Reference = "DIS-" + DateTime.Now.ToString("yyyyMMdd") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant(),
                 ApplicationId = application.Id, ApplicationReference = application.Reference,
-                BorrowerName = application.BorrowerName, LoanProduct = application.LoanProduct, InterestType = product.InterestType,
+                BorrowerName = application.BorrowerName, LoanProduct = application.LoanProduct, InterestType = product.InterestType, CalculationMethod = product.CalculationMethod,
+                GraceDays = product.GracePeriodDays, DailyPenaltyRate = product.LatePenaltyRate,
                 Principal = computation.Principal, AnnualInterestRate = computation.AnnualRate,
                 ServiceCharge = computation.ServiceCharge, MonthlyInstallment = computation.MonthlyPayment,
                 TotalPayable = computation.TotalPayable,

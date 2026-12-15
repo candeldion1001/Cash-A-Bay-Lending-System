@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows.Forms;
 using LendingSystem.Core;
@@ -44,7 +44,7 @@ namespace LendingSystem.UI
                 ? "No required documents are configured for this product. "
                 : "Select the required documents you can provide. ";
             documentsNoteLabel.Text = (product.CollateralRequired ? "Collateral is required. " : "Collateral is not required. ")
-                + documentNote + "Uploads and verification are not implemented yet.";
+                + documentNote + "Staff will verify documents before release.";
         }
 
         private void ConfigureBorrower()
@@ -94,9 +94,10 @@ namespace LendingSystem.UI
             try
             {
                 var choice = borrowerBox.SelectedItem as BorrowerChoice;
+                if (choice == null && currentUser.Role != "Borrower") throw new InvalidOperationException("Select a borrower.");
                 var borrowerName = choice == null ? currentUser.DisplayName : choice.Profile.FullName;
                 var borrowerId = choice == null ? currentUser.Id : choice.Profile.AccountId;
-                var application = service.Submit(new LoanApplication { BorrowerAccountId = borrowerId, BorrowerName = borrowerName,
+                var application = service.Submit(new LoanApplication { ProfileId = choice == null ? null : choice.Profile.Id, BorrowerAccountId = borrowerId, BorrowerName = borrowerName,
                     LoanProduct = Convert.ToString(productBox.SelectedItem), RequestedAmount = Decimal.Parse(amountBox.Text), Purpose = purposeBox.Text,
                     TermMonths = Int32.Parse(Convert.ToString(termBox.SelectedItem).Split(' ')[0]), DesiredReleaseDate = releaseDatePicker.Value.Date,
                     CoMaker = coMakerBox.Text, CollateralNotes = collateralBox.Text,

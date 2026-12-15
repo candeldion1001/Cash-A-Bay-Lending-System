@@ -59,6 +59,7 @@
     <Compile Include="LoanProduct.cs" />
     <Compile Include="LoanProductService.cs" />
     <Compile Include="UserService.cs" />
+    <Compile Include="LendingRules.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

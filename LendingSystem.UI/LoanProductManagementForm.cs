@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Forms;
@@ -9,6 +9,7 @@ namespace LendingSystem.UI
     public partial class LoanProductManagementForm : Form
     {
         private readonly LoanProductService service;
+        private readonly TextBox filter = new TextBox { Left = 90, Top = 38, Width = 290 };
 
         public LoanProductManagementForm() : this(CreateDefaultService()) { }
 
@@ -16,6 +17,11 @@ namespace LendingSystem.UI
         {
             this.service = service;
             InitializeComponent();
+            subtitleLabel.Text = "Search";
+            subtitleLabel.Width = 78;
+            headerPanel.Controls.Add(filter);
+            filter.BringToFront();
+            filter.TextChanged += (s,e) => LoadProducts();
             LoadProducts();
         }
 
@@ -30,8 +36,8 @@ namespace LendingSystem.UI
         private void LoadProducts()
         {
             productGrid.Rows.Clear();
-            foreach (var product in service.GetProducts())
-                productGrid.Rows.Add(product.Id, product.Name, product.InterestType,
+            foreach (var product in service.GetProducts().Where(p => (p.Name + " " + p.CalculationMethod).IndexOf(filter.Text.Trim(), StringComparison.OrdinalIgnoreCase) >= 0))
+                productGrid.Rows.Add(product.Id, product.Name, product.InterestType + " / " + product.CalculationMethod,
                     product.AnnualInterestRate.ToString("0.##"), product.ProcessingFee.ToString("0.##"),
                     product.MinimumAmount.ToString("N2"), product.MaximumAmount.ToString("N2"),
                     product.IsActive ? "Active" : "Inactive");

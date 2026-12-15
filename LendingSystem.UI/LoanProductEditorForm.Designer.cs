@@ -1,4 +1,4 @@
-namespace LendingSystem.UI
+﻿namespace LendingSystem.UI
 {
     partial class LoanProductEditorForm
     {
@@ -20,6 +20,7 @@ namespace LendingSystem.UI
             base.Dispose(disposing);
         }
 
+        private System.Windows.Forms.ComboBox methodBox;
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
@@ -82,8 +83,8 @@ namespace LendingSystem.UI
             this.contentPanel.RowCount = 2;
             this.contentPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.contentPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 50F));
-            this.contentPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 750F));
-            this.contentPanel.Height = 800;
+            this.contentPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 860F));
+            this.contentPanel.Height = 910;
 
             this.titleLabel.Text = "Loan product details";
             this.titleLabel.Font = new System.Drawing.Font("Segoe UI", 18F, System.Drawing.FontStyle.Bold);
@@ -99,10 +100,15 @@ namespace LendingSystem.UI
 
             SetupLabel(this.nameLabel, "Product name"); SetupText(this.nameBox);
             AddRow(this.nameLabel, this.nameBox, 48);
-            SetupLabel(this.interestTypeLabel, "Interest type");
+            SetupLabel(this.interestTypeLabel, "Rate type (set at release)");
             this.interestTypeBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.interestTypeBox.Items.AddRange(new object[] { "Fixed", "Variable" });
             AddRow(this.interestTypeLabel, this.interestTypeBox, 48);
+            this.methodBox = new System.Windows.Forms.ComboBox();
+            this.methodBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            var methodLabel = new System.Windows.Forms.Label();
+            SetupLabel(methodLabel, "Interest calculation");
+            AddRow(methodLabel, this.methodBox, 48);
             SetupLabel(this.rateLabel, "Annual interest rate (%)"); SetupText(this.rateBox);
             AddRow(this.rateLabel, this.rateBox, 48);
             SetupLabel(this.feeLabel, "Processing fee (%)"); SetupText(this.feeBox);
@@ -127,7 +133,7 @@ namespace LendingSystem.UI
             AddRow(this.collateralLabel, this.collateralBox, 44);
             SetupLabel(this.graceLabel, "Grace period (days)"); SetupText(this.graceBox);
             AddRow(this.graceLabel, this.graceBox, 48);
-            SetupLabel(this.penaltyLabel, "Late penalty rate (%)"); SetupText(this.penaltyBox);
+            SetupLabel(this.penaltyLabel, "Daily late penalty (%)"); SetupText(this.penaltyBox);
             AddRow(this.penaltyLabel, this.penaltyBox, 48);
             this.activeBox.Text = "Product is active";
             this.activeBox.AutoSize = true;

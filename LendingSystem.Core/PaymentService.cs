@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -12,7 +12,7 @@ namespace LendingSystem.Core
         LoanDisbursement GetDisbursement(string applicationId);
         void CreateScheduleIfMissing(IList<LoanInstallment> schedule);
         void UpdateScheduleState(IList<LoanInstallment> schedule);
-        void Record(PaymentRecord payment, IList<PaymentAllocation> allocations);
+        void Record(PaymentRecord payment, IList<PaymentAllocation> allocations, IList<LoanInstallment> schedule);
     }
 
     public sealed class PaymentService
@@ -35,11 +35,12 @@ namespace LendingSystem.Core
         {
             if (application == null) throw new ArgumentNullException("application");
             var schedule = repository.GetSchedule(application.Id).OrderBy(i => i.InstallmentNumber).ToList();
+            var disbursement = repository.GetDisbursement(application.Id);
             if (schedule.Count == 0 && application.Status == "Active")
             {
                 var product = products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
                 if (product == null) throw new InvalidOperationException("The loan product for this application could not be found.");
-                var disbursement = repository.GetDisbursement(application.Id);
+
                 var principal = disbursement == null ? application.RequestedAmount : disbursement.Principal;
                 var rate = disbursement == null ? product.AnnualInterestRate : disbursement.AnnualInterestRate;
                 var serviceCharge = disbursement == null
@@ -48,7 +49,7 @@ namespace LendingSystem.Core
                 var term = disbursement == null ? application.TermMonths : disbursement.TermMonths;
                 var start = disbursement == null ? application.DesiredReleaseDate : disbursement.DisbursedAt;
                 var serviceChargeRate = principal == 0m ? 0m : serviceCharge / principal * 100m;
-                var computation = LoanComputationService.Calculate(principal, rate, serviceChargeRate, term);
+                var computation = LoanComputationService.Calculate(principal, rate, serviceChargeRate, term, disbursement == null ? "Diminishing" : disbursement.CalculationMethod);
                 schedule = computation.Schedule.Select(row => new LoanInstallment
                 {
                     Id = Guid.NewGuid().ToString("N"), LoanApplicationId = application.Id,
@@ -60,10 +61,15 @@ namespace LendingSystem.Core
                 repository.CreateScheduleIfMissing(schedule);
                 schedule = repository.GetSchedule(application.Id).OrderBy(i => i.InstallmentNumber).ToList();
             }
-            var productSettings = products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
-            if (schedule.Count == 0 || productSettings == null) return schedule;
-            RefreshStatus(schedule, (asOf ?? DateTime.Today).Date, productSettings.GracePeriodDays, productSettings.LatePenaltyRate);
-            repository.UpdateScheduleState(schedule);
+            var productSettings = disbursement != null && disbursement.DailyPenaltyRate.HasValue ? null : products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
+            if (schedule.Count == 0) return schedule;
+            bool daily = disbursement != null && disbursement.DailyPenaltyRate.HasValue;
+            if (!daily && productSettings == null) return schedule;
+            if (application.Status == "Paid") return schedule;
+            RefreshStatus(schedule, (asOf ?? DateTime.Today).Date,
+                daily ? disbursement.GraceDays : productSettings.GracePeriodDays,
+                daily ? disbursement.DailyPenaltyRate.Value : productSettings.LatePenaltyRate, daily);
+            if (!asOf.HasValue) repository.UpdateScheduleState(schedule);
             return schedule;
         }
 
@@ -73,23 +79,25 @@ namespace LendingSystem.Core
         public PaymentRecord PreviewPayment(string applicationId, decimal amount, string method, DateTime paidAt,
             string recordedBy, bool advancePayment, bool earlySettlement)
         {
+            IList<LoanInstallment> preview;
             IList<PaymentAllocation> ignored;
-            return PreparePayment(applicationId, amount, method, paidAt, recordedBy, advancePayment, earlySettlement, out ignored);
+            return PreparePayment(applicationId, amount, method, paidAt, recordedBy, advancePayment, earlySettlement, out preview, out ignored);
         }
 
         public PaymentRecord RecordPayment(string applicationId, decimal amount, string method, DateTime paidAt,
             string recordedBy, bool advancePayment, bool earlySettlement)
         {
+            IList<LoanInstallment> schedule;
             IList<PaymentAllocation> allocations;
-            var payment = PreparePayment(applicationId, amount, method, paidAt, recordedBy, advancePayment, earlySettlement, out allocations);
-            repository.Record(payment, allocations);
+            var payment = PreparePayment(applicationId, amount, method, paidAt, recordedBy, advancePayment, earlySettlement, out schedule, out allocations);
+            repository.Record(payment, allocations, schedule);
             var application = applications.GetAll().First(a => a.Id == applicationId);
             GetSchedule(application);
             return payment;
         }
 
         private PaymentRecord PreparePayment(string applicationId, decimal amount, string method, DateTime paidAt,
-            string recordedBy, bool advancePayment, bool earlySettlement, out IList<PaymentAllocation> allocations)
+            string recordedBy, bool advancePayment, bool earlySettlement, out IList<LoanInstallment> schedule, out IList<PaymentAllocation> allocations)
         {
             allocations = null;
             amount = Decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
@@ -104,9 +112,10 @@ namespace LendingSystem.Core
             var earliestPaymentDate = disbursement == null ? application.SubmittedAt.Date : disbursement.DisbursedAt.Date;
             if (paidAt.Date < earliestPaymentDate) throw new ArgumentException("Payment date cannot be before the loan was released.");
 
-            var schedule = GetSchedule(application, paidAt.Date);
+            schedule = GetSchedule(application, paidAt.Date);
             var balance = schedule.Sum(i => i.Balance);
             if (balance <= 0m) throw new InvalidOperationException("This loan has no remaining balance.");
+            if (earlySettlement && amount != balance) throw new ArgumentException("Early settlement requires the full outstanding balance.");
             if (amount > balance) throw new ArgumentException("Payment cannot exceed the remaining balance of " + balance.ToString("C2") + ".");
 
             var eligible = schedule.Where(i => advancePayment || earlySettlement || i.DueDate.Date <= paidAt.Date).ToList();
@@ -161,7 +170,7 @@ namespace LendingSystem.Core
             remaining -= amount;
         }
 
-        private static void RefreshStatus(IList<LoanInstallment> schedule, DateTime asOf, int graceDays, decimal penaltyRate)
+        private static void RefreshStatus(IList<LoanInstallment> schedule, DateTime asOf, int graceDays, decimal penaltyRate, bool daily)
         {
             foreach (var installment in schedule)
             {
@@ -171,8 +180,8 @@ namespace LendingSystem.Core
                 var graceEnd = installment.DueDate.Date.AddDays(graceDays);
                 installment.DaysPastDue = asOf.Date > graceEnd ? Math.Max(1, (asOf.Date - graceEnd).Days) : 0;
                 installment.PenaltyDue = installment.DaysPastDue > 0
-                    ? Math.Max(installment.PenaltyPaid, Decimal.Round(baseBalance * penaltyRate / 100m, 2, MidpointRounding.AwayFromZero))
-                    : installment.PenaltyPaid;
+                    ? Math.Max(installment.PenaltyPaid, installment.CarriedPenalty + PenaltyCalculator.Calculate(installment, baseBalance, graceEnd, penaltyRate, daily))
+                    : Math.Max(installment.PenaltyPaid, installment.CarriedPenalty);
                 if (installment.Balance <= 0m) installment.Status = "Paid";
                 else if (installment.DaysPastDue > 0) installment.Status = "Overdue";
                 else if (installment.TotalPaid > 0m) installment.Status = "Partially Paid";
