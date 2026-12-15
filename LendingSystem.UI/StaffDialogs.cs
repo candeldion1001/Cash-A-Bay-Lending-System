@@ -19,15 +19,17 @@ namespace LendingSystem.UI
                     ClientSize = new Size(740, 525), MinimumSize = new Size(580, 360), Font = new Font("Segoe UI", 10F) })
                 {
                     var fields = new TableLayoutPanel { ColumnCount = 2, RowCount = 0, AutoScroll = true,
-                        Dock = DockStyle.Fill, Padding = new Padding(16), BackColor = Color.White };
+                        Dock = DockStyle.Fill, Padding = new Padding(0, 16, 0, 16), BackColor = Color.White };
                     fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
                     fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
                     build((caption, control) => {
                         int row = fields.RowCount++;
                         bool wide = control is DataGridView;
-                        fields.RowStyles.Add(new RowStyle(SizeType.Absolute, wide ? control.Height : 48));
+                        fields.RowStyles.Add(wide ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, 48));
+                        control.Margin = wide ? Padding.Empty : new Padding(3, 3, 19, 3);
+                        if (wide) control.MinimumSize = new Size(0, 130);
                         control.Dock = DockStyle.Fill;
-                        if (!wide) fields.Controls.Add(new Label { Text = caption, Dock = DockStyle.Fill,
+                        if (!wide) fields.Controls.Add(new Label { Text = caption, Dock = DockStyle.Fill, Margin = new Padding(19, 3, 3, 3),
                             ForeColor = Color.FromArgb(23,50,74), TextAlign = ContentAlignment.MiddleLeft }, 0, row);
                         fields.Controls.Add(control, wide ? 0 : 1, row);
                         if (wide) fields.SetColumnSpan(control, 2);
@@ -60,8 +62,8 @@ namespace LendingSystem.UI
                 limit.Value = StaffStore.Limit(actor);
                 add("Officer approval limit (PHP)", limit);
                 add("Above this amount", new Label { Text = "An officer recommends the loan and an administrator decides." });
-                add("", new DataGridView { Height = 330, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
-                    RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells,
+                add("", new LendingGrid { Height = 330, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
+                    RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                     DataSource = StaffStore.Log(actor) });
             }, () => StaffStore.SetLimit(actor, limit.Value));
         }
@@ -71,7 +73,7 @@ namespace LendingSystem.UI
             var employer = new TextBox { MaxLength = 150 };
             var income = Money(0);
             var since = new DateTimePicker { ShowCheckBox = true, MaxDate = DateTime.Today };
-            var guarantors = new DataGridView {
+            var guarantors = new LendingGrid {
                 Height = 146, AllowUserToAddRows = true, AllowUserToDeleteRows = true,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 BackgroundColor = Color.White, AccessibleName = "Borrower guarantors"

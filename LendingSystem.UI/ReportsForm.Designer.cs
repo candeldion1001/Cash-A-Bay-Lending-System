@@ -15,7 +15,7 @@ namespace LendingSystem.UI
         private Label label;
         private TextBox search;
         private Label hint;
-        private DataGridView grid;
+        private LendingGrid grid;
         private Label summary;
 
         private void InitializeComponent()
@@ -88,10 +88,10 @@ namespace LendingSystem.UI
             this.hint.Size = new Size(886, 50);
 
             this.Controls.Add(this.hint);
-            this.grid = new DataGridView();
+            this.grid = new LendingGrid();
             this.grid.Name = "grid";
-            this.grid.Location = new Point(24, 205);
-            this.grid.Size = new Size(886, 335);
+            this.grid.Location = new Point(0, 205);
+            this.grid.Size = new Size(934, 335);
 
             this.Controls.Add(this.grid);
             this.summary = new Label();
@@ -113,8 +113,7 @@ namespace LendingSystem.UI
             this.grid.AllowUserToAddRows = false;
             this.grid.AllowUserToDeleteRows = false;
             this.grid.RowHeadersVisible = false;
-            this.grid.BackgroundColor = Color.White;
-            this.grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells;
+            this.grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             this.grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             this.summary.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;

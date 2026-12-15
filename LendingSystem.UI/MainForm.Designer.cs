@@ -29,7 +29,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Panel chartPanel;
         private System.Windows.Forms.Label dashboardTitleLabel;
         private System.Windows.Forms.Label dashboardSubtitleLabel;
-        private System.Windows.Forms.FlowLayoutPanel metricsPanel;
+        private System.Windows.Forms.TableLayoutPanel metricsPanel;
         private System.Windows.Forms.Panel metricOnePanel;
         private System.Windows.Forms.Panel metricTwoPanel;
         private System.Windows.Forms.Panel metricThreePanel;
@@ -43,7 +43,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Label metricThreeValueLabel;
         private System.Windows.Forms.Label metricFourValueLabel;
         private System.Windows.Forms.Label recentTitleLabel;
-        private System.Windows.Forms.DataGridView recentGrid;
+        private LendingGrid recentGrid;
         private System.Windows.Forms.DataGridViewTextBoxColumn referenceColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn customerColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn typeColumn;
@@ -85,7 +85,7 @@ namespace LendingSystem.UI
             this.chartPanel = new System.Windows.Forms.Panel();
             this.dashboardTitleLabel = new System.Windows.Forms.Label();
             this.dashboardSubtitleLabel = new System.Windows.Forms.Label();
-            this.metricsPanel = new System.Windows.Forms.FlowLayoutPanel();
+            this.metricsPanel = new System.Windows.Forms.TableLayoutPanel();
             this.metricOnePanel = new System.Windows.Forms.Panel();
             this.metricOneCaptionLabel = new System.Windows.Forms.Label();
             this.metricOneValueLabel = new System.Windows.Forms.Label();
@@ -99,7 +99,7 @@ namespace LendingSystem.UI
             this.metricFourCaptionLabel = new System.Windows.Forms.Label();
             this.metricFourValueLabel = new System.Windows.Forms.Label();
             this.recentTitleLabel = new System.Windows.Forms.Label();
-            this.recentGrid = new System.Windows.Forms.DataGridView();
+            this.recentGrid = new LendingGrid();
             this.referenceColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.customerColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.typeColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -173,7 +173,7 @@ namespace LendingSystem.UI
             this.navigationPanel.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.navigationPanel.Location = new System.Drawing.Point(15, 157);
             this.navigationPanel.Name = "navigationPanel";
-            this.navigationPanel.Size = new System.Drawing.Size(218, 515);
+            this.navigationPanel.Size = new System.Drawing.Size(224, 515);
             this.navigationPanel.TabIndex = 3;
             this.navigationPanel.WrapContents = false;
             // nav buttons
@@ -217,7 +217,7 @@ namespace LendingSystem.UI
             this.workspacePanel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.workspacePanel.Location = new System.Drawing.Point(245, 0);
             this.workspacePanel.Name = "workspacePanel";
-            this.workspacePanel.Padding = new System.Windows.Forms.Padding(32, 24, 32, 28);
+            this.workspacePanel.Padding = System.Windows.Forms.Padding.Empty;
             this.workspacePanel.Size = new System.Drawing.Size(955, 740);
             this.workspacePanel.TabIndex = 1;
             // greetingLabel
@@ -248,22 +248,30 @@ namespace LendingSystem.UI
             this.dashboardSubtitleLabel.TabIndex = 2;
             this.dashboardSubtitleLabel.Text = "Loading dashboard…";
             // metricsPanel
+            this.metricsPanel.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            this.metricsPanel.ColumnCount = 4;
+            this.metricsPanel.RowCount = 1;
+            this.metricsPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.metricsPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.metricsPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.metricsPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.metricsPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.metricsPanel.Controls.Add(this.metricOnePanel);
             this.metricsPanel.Controls.Add(this.metricTwoPanel);
             this.metricsPanel.Controls.Add(this.metricThreePanel);
             this.metricsPanel.Controls.Add(this.metricFourPanel);
-            this.metricsPanel.Location = new System.Drawing.Point(32, 128);
+            this.metricsPanel.Location = new System.Drawing.Point(0, 128);
             this.metricsPanel.Name = "metricsPanel";
-            this.metricsPanel.Size = new System.Drawing.Size(866, 105);
+            this.metricsPanel.Size = new System.Drawing.Size(955, 94);
             this.metricsPanel.TabIndex = 3;
-            this.metricsPanel.WrapContents = false;
             ConfigureMetricPanel(this.metricOnePanel, this.metricOneCaptionLabel, this.metricOneValueLabel, "ACTIVE LOANS", "—", 0);
             ConfigureMetricPanel(this.metricTwoPanel, this.metricTwoCaptionLabel, this.metricTwoValueLabel, "PENDING APPROVALS", "—", 1);
             ConfigureMetricPanel(this.metricThreePanel, this.metricThreeCaptionLabel, this.metricThreeValueLabel, "TODAY'S COLLECTIONS", "—", 2);
             ConfigureMetricPanel(this.metricFourPanel, this.metricFourCaptionLabel, this.metricFourValueLabel, "OVERDUE ACCOUNTS", "—", 3);
+            this.chartPanel.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             this.chartPanel.Name = "chartPanel";
-            this.chartPanel.Location = new System.Drawing.Point(32, 234);
-            this.chartPanel.Size = new System.Drawing.Size(856, 132);
+            this.chartPanel.Location = new System.Drawing.Point(0, 234);
+            this.chartPanel.Size = new System.Drawing.Size(955, 132);
             this.chartPanel.Paint += new System.Windows.Forms.PaintEventHandler(this.DrawDashboard);
             // recentTitleLabel
             this.recentTitleLabel.AutoSize = true;
@@ -275,41 +283,31 @@ namespace LendingSystem.UI
             this.recentTitleLabel.TabIndex = 4;
             this.recentTitleLabel.Text = "Recent applications";
             // recentGrid
+            this.recentGrid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.recentGrid.AllowUserToAddRows = false;
             this.recentGrid.AllowUserToDeleteRows = false;
-            this.recentGrid.BackgroundColor = System.Drawing.Color.White;
-            this.recentGrid.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.recentGrid.ColumnHeadersHeight = 38;
             this.recentGrid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
                 this.referenceColumn, this.customerColumn, this.typeColumn, this.statusColumn, this.updatedColumn});
-            this.recentGrid.EnableHeadersVisualStyles = false;
-            this.recentGrid.Location = new System.Drawing.Point(32, 418);
+            this.recentGrid.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right | System.Windows.Forms.AnchorStyles.Bottom;
+            this.recentGrid.Location = new System.Drawing.Point(0, 418);
             this.recentGrid.MultiSelect = false;
             this.recentGrid.Name = "recentGrid";
             this.recentGrid.ReadOnly = true;
             this.recentGrid.RowHeadersVisible = false;
-            this.recentGrid.RowTemplate.Height = 38;
             this.recentGrid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.recentGrid.Size = new System.Drawing.Size(856, 246);
+            this.recentGrid.Size = new System.Drawing.Size(955, 322);
             this.recentGrid.TabIndex = 5;
-            this.recentGrid.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(235, 241, 244);
-            this.recentGrid.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(89, 107, 120);
-            this.recentGrid.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.recentGrid.DefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.recentGrid.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
-            this.recentGrid.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(222, 241, 236);
-            this.recentGrid.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
             // recentGrid columns
             this.referenceColumn.HeaderText = "REFERENCE";
-            this.referenceColumn.Width = 145;
+            this.referenceColumn.FillWeight = 175F;
             this.customerColumn.HeaderText = "CUSTOMER";
-            this.customerColumn.Width = 180;
+            this.customerColumn.FillWeight = 174F;
             this.typeColumn.HeaderText = "PRODUCT / AMOUNT";
-            this.typeColumn.Width = 175;
+            this.typeColumn.FillWeight = 145F;
             this.statusColumn.HeaderText = "STATUS";
-            this.statusColumn.Width = 165;
+            this.statusColumn.FillWeight = 177F;
             this.updatedColumn.HeaderText = "UPDATED";
-            this.updatedColumn.Width = 145;
+            this.updatedColumn.FillWeight = 136F;
             // MainForm
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -327,7 +325,7 @@ namespace LendingSystem.UI
             this.navigationPanel.ResumeLayout(false);
             this.workspacePanel.ResumeLayout(false);
             this.workspacePanel.PerformLayout();
-            this.metricsPanel.ResumeLayout(false);
+            this.metricsPanel.ResumeLayout(true);
             this.metricOnePanel.ResumeLayout(false);
             this.metricOnePanel.PerformLayout();
             this.metricTwoPanel.ResumeLayout(false);
@@ -362,7 +360,8 @@ namespace LendingSystem.UI
             panel.BackColor = System.Drawing.Color.White;
             panel.Controls.Add(caption);
             panel.Controls.Add(value);
-            panel.Margin = new System.Windows.Forms.Padding(0, 0, 12, 0);
+            panel.Dock = System.Windows.Forms.DockStyle.Fill;
+            panel.Margin = new System.Windows.Forms.Padding(index * 3, 0, (3 - index) * 3, 0);
             panel.Name = "metricPanel" + index;
             panel.Size = new System.Drawing.Size(205, 90);
             panel.TabIndex = index;
@@ -374,6 +373,7 @@ namespace LendingSystem.UI
             caption.Size = new System.Drawing.Size(90, 15);
             caption.TabIndex = 0;
             caption.Text = captionText;
+            value.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             value.AutoSize = false;
             value.AutoEllipsis = true;
             value.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
