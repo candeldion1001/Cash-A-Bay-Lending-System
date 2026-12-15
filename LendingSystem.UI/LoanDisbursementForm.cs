@@ -12,7 +12,7 @@ namespace LendingSystem.UI
     {
         private readonly LoanApplicationService service;
         private readonly UserAccount currentUser;
-        private readonly DataGridView grid = new DataGridView();
+        private readonly LendingGrid grid = new LendingGrid();
         private readonly Label message = new Label();
         private readonly Button prepareButton = new Button();
         private readonly Button printButton = new Button();
@@ -38,13 +38,14 @@ namespace LendingSystem.UI
             BackColor = Color.FromArgb(245, 247, 249);
             Font = new Font("Segoe UI", 9F);
 
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(24) };
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(0, 24, 0, 12) };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
             Controls.Add(root);
 
-            var heading = new Panel { Dock = DockStyle.Fill };
+            var heading = new Panel { Dock = DockStyle.Fill, Margin = new Padding(24, 0, 24, 0) };
             var title = new Label { Text = "Loan disbursements", AutoSize = true, Location = new Point(0, 0), Font = new Font("Segoe UI", 21F, FontStyle.Bold), ForeColor = Color.FromArgb(35, 48, 60) };
             var subtitle = new Label { Text = "Prepare the release, preview and print the contract, then record the transaction.", AutoSize = true, Location = new Point(3, 48), ForeColor = Color.FromArgb(100, 116, 130) };
             heading.Controls.Add(new Label { Text = "Search", Left = 3, Top = 70, AutoSize = true });
@@ -53,18 +54,13 @@ namespace LendingSystem.UI
             heading.Controls.Add(title); heading.Controls.Add(subtitle); root.Controls.Add(heading, 0, 0);
 
             grid.Dock = DockStyle.Fill;
+            grid.Margin = Padding.Empty;
             grid.ReadOnly = true;
             grid.AllowUserToAddRows = false;
             grid.AllowUserToDeleteRows = false;
             grid.RowHeadersVisible = false;
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             grid.MultiSelect = false;
-            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            grid.BackgroundColor = Color.White;
-            grid.BorderStyle = BorderStyle.FixedSingle;
-            grid.EnableHeadersVisualStyles = false;
-            grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(232, 238, 242);
-            grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             grid.Columns.Add("ApplicationId", "ApplicationId"); grid.Columns[0].Visible = false;
             grid.Columns.Add("Reference", "Application reference");
             grid.Columns.Add("Borrower", "Borrower");
@@ -73,10 +69,19 @@ namespace LendingSystem.UI
             grid.Columns.Add("Term", "Term");
             grid.Columns.Add("Status", "Status");
             grid.Columns.Add("Disbursement", "Disbursement reference / date");
+            grid.Columns["Reference"].FillWeight = 169F;
+            grid.Columns["Borrower"].FillWeight = 115F;
+            grid.Columns["Product"].FillWeight = 106F;
+            grid.Columns["Principal"].FillWeight = 95F;
+            grid.Columns["Term"].FillWeight = 75F;
+            grid.Columns["Status"].FillWeight = 132F;
+            grid.Columns["Disbursement"].FillWeight = 175F;
+            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            grid.Columns["Disbursement"].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
             grid.SelectionChanged += SelectionChanged;
             root.Controls.Add(grid, 0, 1);
 
-            var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(0, 12, 0, 0) };
+            var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(24, 12, 24, 0) };
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             message.Dock = DockStyle.Fill; message.ForeColor = Color.FromArgb(75, 91, 105); message.TextAlign = ContentAlignment.MiddleLeft;
             footer.Controls.Add(message, 0, 0);

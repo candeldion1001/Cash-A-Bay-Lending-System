@@ -11,7 +11,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Button statusUserButton;
         private System.Windows.Forms.Button deleteUserButton;
         private System.Windows.Forms.Button addStaffButton;
-        private System.Windows.Forms.DataGridView grid;
+        private LendingGrid grid;
         private System.Windows.Forms.DataGridViewTextBoxColumn usernameColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn displayNameColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn roleColumn;
@@ -35,7 +35,7 @@ namespace LendingSystem.UI
             this.statusUserButton = new System.Windows.Forms.Button();
             this.deleteUserButton = new System.Windows.Forms.Button();
             this.addStaffButton = new System.Windows.Forms.Button();
-            this.grid = new System.Windows.Forms.DataGridView();
+            this.grid = new LendingGrid();
             this.usernameColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.displayNameColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.roleColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -130,27 +130,26 @@ namespace LendingSystem.UI
             this.statusUserButton.UseVisualStyleBackColor = false;
             this.statusUserButton.Click += new System.EventHandler(this.StatusUserButton_Click);
             // grid
+            this.grid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.grid.AllowUserToAddRows = false;
             this.grid.AllowUserToDeleteRows = false;
             this.grid.AutoGenerateColumns = false;
-            this.grid.BackgroundColor = System.Drawing.Color.White;
-            this.grid.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.grid.ColumnHeadersHeight = 42;
             this.usernameColumn.DataPropertyName = "Username";
             this.usernameColumn.HeaderText = "USERNAME";
-            this.usernameColumn.Width = 170;
+            this.usernameColumn.FillWeight = 170F;
             this.displayNameColumn.DataPropertyName = "DisplayName";
             this.displayNameColumn.HeaderText = "NAME";
-            this.displayNameColumn.Width = 220;
+            this.displayNameColumn.FillWeight = 220F;
             this.roleColumn.DataPropertyName = "Role";
             this.roleColumn.HeaderText = "ROLE";
-            this.roleColumn.Width = 160;
+            this.roleColumn.FillWeight = 160F;
             this.activeColumn.DataPropertyName = "IsActive";
             this.activeColumn.HeaderText = "ACTIVE";
-            this.activeColumn.Width = 90;
+            this.activeColumn.FillWeight = 90F;
+            this.activeColumn.MinimumWidth = 80;
             this.createdColumn.DataPropertyName = "CreatedAt";
             this.createdColumn.HeaderText = "CREATED";
-            this.createdColumn.Width = 160;
+            this.createdColumn.FillWeight = 160F;
             this.createdColumn.DefaultCellStyle.Format = "MMM d, yyyy";
             this.grid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
                 this.usernameColumn,
@@ -159,26 +158,17 @@ namespace LendingSystem.UI
                 this.activeColumn,
                 this.createdColumn});
             this.grid.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grid.EnableHeadersVisualStyles = false;
-            this.grid.GridColor = System.Drawing.Color.FromArgb(232, 237, 240);
             this.grid.Location = new System.Drawing.Point(0, 174);
             this.grid.MultiSelect = false;
             this.grid.Name = "grid";
             this.grid.ReadOnly = true;
             this.grid.RowHeadersVisible = false;
-            this.grid.RowTemplate.Height = 40;
             this.grid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.grid.Size = new System.Drawing.Size(980, 466);
             this.grid.TabIndex = 2;
             this.grid.SelectionChanged += new System.EventHandler(this.Grid_SelectionChanged);
-            this.grid.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(240, 244, 246);
-            this.grid.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);
-            this.grid.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.grid.DefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.grid.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
-            this.grid.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(222, 241, 236);
-            this.grid.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
             // UserManagementForm
+            this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(245, 247, 249);

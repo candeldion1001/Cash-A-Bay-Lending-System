@@ -75,9 +75,7 @@ namespace LendingSystem.UI
             typeColumn.HeaderText = isBorrower || isCashier ? "AMOUNT" : "PRODUCT";
             statusColumn.HeaderText = isCashier ? "TRANSACTION" : "STATUS";
             updatedColumn.HeaderText = isCashier ? "DATE" : "SUBMITTED";
-            recentGrid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            recentGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells;
-            workspacePanel.AutoScroll = true;
+            chartPanel.Resize += (sender, args) => chartPanel.Invalidate();
             Activated += delegate { if (!DesignMode) RefreshDashboard(); };
         }
 

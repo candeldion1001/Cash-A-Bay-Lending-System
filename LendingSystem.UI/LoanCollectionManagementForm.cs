@@ -11,8 +11,8 @@ namespace LendingSystem.UI
         private readonly LoanApplicationService applications;
         private readonly PaymentService payments;
         private readonly UserAccount currentUser;
-        private readonly DataGridView loansGrid = new DataGridView();
-        private readonly DataGridView scheduleGrid = new DataGridView();
+        private readonly LendingGrid loansGrid = new LendingGrid();
+        private readonly LendingGrid scheduleGrid = new LendingGrid();
         private readonly TextBox searchBox = new TextBox();
         private readonly ComboBox scheduleFilter = new ComboBox();
         private readonly Label summaryLabel = new Label();
@@ -32,48 +32,51 @@ namespace LendingSystem.UI
             StartPosition = FormStartPosition.CenterParent;
             MinimumSize = new Size(980, 680); Size = new Size(1280, 820);
             BackColor = Color.FromArgb(245, 247, 249); Font = new Font("Segoe UI", 9F);
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(24) };
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(0, 24, 0, 12) };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92)); root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
             Controls.Add(root);
-            var header = new Panel { Dock = DockStyle.Fill };
+            var header = new Panel { Dock = DockStyle.Fill, Margin = new Padding(24, 0, 24, 0) };
             header.Controls.Add(new Label { Text = "Payment schedule and collections", AutoSize = true, Location = new Point(0, 0), Font = new Font("Segoe UI", 21F, FontStyle.Bold), ForeColor = Color.FromArgb(35, 48, 60) });
             header.Controls.Add(new Label { Text = "Track installment due dates, late status, penalties, and remaining balances.", AutoSize = true, Location = new Point(3, 48), ForeColor = Color.FromArgb(100, 116, 130) });
             root.Controls.Add(header, 0, 0);
 
             // Stack the loan list and schedule so neither grid gets squeezed into a
             // narrow column. The schedule can use the full window width for its detail columns.
-            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, Size = new Size(1100, 550), SplitterDistance = 230, BackColor = Color.FromArgb(245, 247, 249), FixedPanel = FixedPanel.Panel1, Panel1MinSize = 150, Panel2MinSize = 180 };
+            var split = new SplitContainer { Dock = DockStyle.Fill, Margin = Padding.Empty, Orientation = Orientation.Horizontal, Size = new Size(1100, 550), SplitterDistance = 230, BackColor = Color.FromArgb(245, 247, 249), FixedPanel = FixedPanel.Panel1, Panel1MinSize = 150, Panel2MinSize = 180 };
             root.Controls.Add(split, 0, 1);
             var loanPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(0, 0, 0, 8) };
+            loanPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             loanPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 30)); loanPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 38)); loanPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            loanPanel.Controls.Add(new Label { Text = "Active loans", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 11F, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
-            searchBox.Dock = DockStyle.Fill; searchBox.Margin = new Padding(0, 2, 0, 4); searchBox.TextChanged += SearchChanged; loanPanel.Controls.Add(searchBox, 0, 1);
+            loanPanel.Controls.Add(new Label { Text = "Active loans", Dock = DockStyle.Fill, Margin = new Padding(24, 0, 24, 0), Font = new Font("Segoe UI", 11F, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+            searchBox.Dock = DockStyle.Fill; searchBox.Margin = new Padding(24, 2, 24, 4); searchBox.TextChanged += SearchChanged; loanPanel.Controls.Add(searchBox, 0, 1);
             ConfigureGrid(loansGrid); loansGrid.SelectionChanged += LoanSelectionChanged;
-            AddGridColumn(loansGrid, "ApplicationId", "", 1, 0, true);
-            AddGridColumn(loansGrid, "Reference", "Loan reference", 18, 120);
-            AddGridColumn(loansGrid, "Borrower", "Borrower", 24, 150);
-            AddGridColumn(loansGrid, "Product", "Loan product", 22, 130);
-            AddGridColumn(loansGrid, "Balance", "Outstanding balance", 18, 130);
-            AddGridColumn(loansGrid, "CollectionStatus", "Status", 14, 100);
+            AddGridColumn(loansGrid, "ApplicationId", "", 1, true);
+            AddGridColumn(loansGrid, "Reference", "Loan reference", 20);
+            AddGridColumn(loansGrid, "Borrower", "Borrower", 24);
+            AddGridColumn(loansGrid, "Product", "Loan product", 22);
+            AddGridColumn(loansGrid, "Balance", "Outstanding balance", 18);
+            AddGridColumn(loansGrid, "CollectionStatus", "Status", 14);
             loanPanel.Controls.Add(loansGrid, 0, 2); split.Panel1.Controls.Add(loanPanel);
 
             var schedulePanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(0, 8, 0, 0) };
+            schedulePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             schedulePanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 30)); schedulePanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 38)); schedulePanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            schedulePanel.Controls.Add(new Label { Text = "Installment schedule", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 11F, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
-            scheduleFilter.DropDownStyle = ComboBoxStyle.DropDownList; scheduleFilter.Items.AddRange(new object[] { "All installments", "Overdue", "Due", "Partially Paid", "Upcoming", "Paid" }); scheduleFilter.SelectedIndex = 0; scheduleFilter.Dock = DockStyle.Left; scheduleFilter.Width = 210; scheduleFilter.Margin = new Padding(0, 2, 0, 4); scheduleFilter.SelectedIndexChanged += ScheduleFilterChanged; schedulePanel.Controls.Add(scheduleFilter, 0, 1);
+            schedulePanel.Controls.Add(new Label { Text = "Installment schedule", Dock = DockStyle.Fill, Margin = new Padding(24, 0, 24, 0), Font = new Font("Segoe UI", 11F, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+            scheduleFilter.DropDownStyle = ComboBoxStyle.DropDownList; scheduleFilter.Items.AddRange(new object[] { "All installments", "Overdue", "Due", "Partially Paid", "Upcoming", "Paid" }); scheduleFilter.SelectedIndex = 0; scheduleFilter.Dock = DockStyle.Left; scheduleFilter.Width = 210; scheduleFilter.Margin = new Padding(24, 2, 24, 4); scheduleFilter.SelectedIndexChanged += ScheduleFilterChanged; schedulePanel.Controls.Add(scheduleFilter, 0, 1);
             ConfigureGrid(scheduleGrid);
-            AddGridColumn(scheduleGrid, "Number", "No.", 6, 50);
-            AddGridColumn(scheduleGrid, "DueDate", "Due date", 11, 105);
-            AddGridColumn(scheduleGrid, "Principal", "Principal", 12, 110);
-            AddGridColumn(scheduleGrid, "Interest", "Interest", 11, 100);
-            AddGridColumn(scheduleGrid, "Penalty", "Penalty", 10, 95);
-            AddGridColumn(scheduleGrid, "Charges", "Charges", 10, 95);
-            AddGridColumn(scheduleGrid, "Paid", "Paid", 11, 100);
-            AddGridColumn(scheduleGrid, "Balance", "Balance", 12, 110);
-            AddGridColumn(scheduleGrid, "Status", "Status", 12, 110);
+            AddGridColumn(scheduleGrid, "Number", "No.", 6);
+            AddGridColumn(scheduleGrid, "DueDate", "Due date", 11);
+            AddGridColumn(scheduleGrid, "Principal", "Principal", 12);
+            AddGridColumn(scheduleGrid, "Interest", "Interest", 11);
+            AddGridColumn(scheduleGrid, "Penalty", "Penalty", 10);
+            AddGridColumn(scheduleGrid, "Charges", "Charges", 10);
+            AddGridColumn(scheduleGrid, "Paid", "Paid", 11);
+            AddGridColumn(scheduleGrid, "Balance", "Balance", 12);
+            AddGridColumn(scheduleGrid, "Status", "Status", 12);
             schedulePanel.Controls.Add(scheduleGrid, 0, 2); split.Panel2.Controls.Add(schedulePanel);
 
-            var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(0, 12, 0, 0) };
+            var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(24, 12, 24, 0) };
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 448));
             summaryLabel.Dock = DockStyle.Fill; summaryLabel.TextAlign = ContentAlignment.MiddleLeft; summaryLabel.ForeColor = Color.FromArgb(83, 98, 111); summaryLabel.AutoEllipsis = true; summaryLabel.Padding = new Padding(0, 0, 12, 0); footer.Controls.Add(summaryLabel, 0, 0);
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 8, 0, 0) };
@@ -105,19 +108,23 @@ namespace LendingSystem.UI
 
         private static void ConfigureGrid(DataGridView grid)
         {
+            grid.Margin = Padding.Empty;
             grid.Dock = DockStyle.Fill; grid.ReadOnly = true; grid.AllowUserToAddRows = false; grid.AllowUserToDeleteRows = false;
             grid.RowHeadersVisible = false; grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect; grid.MultiSelect = false;
-            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; grid.BackgroundColor = Color.White; grid.BorderStyle = BorderStyle.FixedSingle;
-            grid.ColumnHeadersHeight = 36; grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            grid.AllowUserToResizeRows = false; grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
-            grid.EnableHeadersVisualStyles = false; grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(232, 238, 242);
-            grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold); grid.RowTemplate.Height = 34;
-            grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            grid.AllowUserToResizeRows = false;
         }
 
-        private static void AddGridColumn(DataGridView grid, string name, string title, float fillWeight, int minimumWidth, bool hidden = false)
+        private static void AddGridColumn(DataGridView grid, string name, string title, float fillWeight, bool hidden = false)
         {
-            var column = new DataGridViewTextBoxColumn { Name = name, HeaderText = title, FillWeight = fillWeight, MinimumWidth = hidden ? 2 : minimumWidth, Visible = !hidden, SortMode = DataGridViewColumnSortMode.NotSortable };
+            var column = new DataGridViewTextBoxColumn { Name = name, HeaderText = title, FillWeight = fillWeight, Visible = !hidden, SortMode = DataGridViewColumnSortMode.NotSortable };
+            if (name == "Principal" || name == "Interest" || name == "Penalty" ||
+                name == "Charges" || name == "Paid" || name == "Balance")
+            {
+                column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
             grid.Columns.Add(column);
         }
 
@@ -160,12 +167,8 @@ namespace LendingSystem.UI
             var filter = Convert.ToString(scheduleFilter.SelectedItem ?? "All installments");
             foreach (var item in schedule.Where(i => filter == "All installments" || i.Status == filter))
             {
-                var rowIndex = scheduleGrid.Rows.Add(item.InstallmentNumber, item.DueDate.ToString("d"), item.PrincipalDue.ToString("C2"), item.InterestDue.ToString("C2"),
+                scheduleGrid.Rows.Add(item.InstallmentNumber, item.DueDate.ToString("d"), item.PrincipalDue.ToString("C2"), item.InterestDue.ToString("C2"),
                     item.PenaltyDue.ToString("C2"), item.ChargesDue.ToString("C2"), item.TotalPaid.ToString("C2"), item.Balance.ToString("C2"), item.Status);
-                var row = scheduleGrid.Rows[rowIndex];
-                if (item.Status == "Overdue") { row.DefaultCellStyle.BackColor = Color.MistyRose; row.DefaultCellStyle.ForeColor = Color.DarkRed; }
-                else if (item.Status == "Paid") { row.DefaultCellStyle.BackColor = Color.FromArgb(232, 245, 236); row.DefaultCellStyle.ForeColor = Color.DarkGreen; }
-                else if (item.Status == "Due" || item.Status == "Partially Paid") { row.DefaultCellStyle.BackColor = Color.FromArgb(255, 247, 220); }
             }
             var overdue = schedule.Where(i => i.Status == "Overdue").Sum(i => i.Balance);
             summaryLabel.Text = loan.Reference + " | Outstanding: " + schedule.Sum(i => i.Balance).ToString("C2") +
@@ -188,6 +191,7 @@ namespace LendingSystem.UI
                     row.Visible = matches;
                     if (matches && firstMatch == null) firstMatch = row;
                 }
+                loansGrid.RefreshVisibleStripes();
                 if (firstMatch != null) loansGrid.CurrentCell = firstMatch.Cells[1];
                 else scheduleGrid.Rows.Clear();
             }

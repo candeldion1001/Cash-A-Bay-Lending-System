@@ -71,6 +71,7 @@
     <Compile Include="ReportsForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="ReportsForm.Designer.cs"><DependentUpon>ReportsForm.cs</DependentUpon></Compile>
     <Compile Include="Theme.cs" />
+    <Compile Include="LendingGrid.cs"><SubType>Component</SubType></Compile>
     <Compile Include="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>

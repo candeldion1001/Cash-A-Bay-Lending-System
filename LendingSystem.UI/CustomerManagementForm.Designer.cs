@@ -12,7 +12,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Button addButton;
         private System.Windows.Forms.Button editButton;
         private System.Windows.Forms.Button archiveButton;
-        private System.Windows.Forms.DataGridView grid;
+        private LendingGrid grid;
         private System.Windows.Forms.DataGridViewTextBoxColumn nameColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn phoneColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn emailColumn;
@@ -40,7 +40,7 @@ namespace LendingSystem.UI
             this.addButton = new System.Windows.Forms.Button();
             this.editButton = new System.Windows.Forms.Button();
             this.archiveButton = new System.Windows.Forms.Button();
-            this.grid = new System.Windows.Forms.DataGridView();
+            this.grid = new LendingGrid();
             this.nameColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.phoneColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.emailColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -145,57 +145,46 @@ namespace LendingSystem.UI
             this.archiveButton.UseVisualStyleBackColor = true;
             this.archiveButton.Click += new System.EventHandler(this.ArchiveButton_Click);
             // grid
+            this.grid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.grid.AllowUserToAddRows = false;
             this.grid.AllowUserToDeleteRows = false;
             this.grid.AutoGenerateColumns = false;
-            this.grid.BackgroundColor = System.Drawing.Color.White;
-            this.grid.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.grid.ColumnHeadersHeight = 42;
             this.grid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
                 this.nameColumn, this.phoneColumn, this.emailColumn, this.idTypeColumn,
                 this.idNumberColumn, this.accountColumn, this.archivedColumn});
             this.grid.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grid.EnableHeadersVisualStyles = false;
-            this.grid.GridColor = System.Drawing.Color.FromArgb(232, 237, 240);
             this.grid.Location = new System.Drawing.Point(0, 174);
             this.grid.MultiSelect = false;
             this.grid.Name = "grid";
             this.grid.ReadOnly = true;
             this.grid.RowHeadersVisible = false;
-            this.grid.RowTemplate.Height = 40;
             this.grid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.grid.Size = new System.Drawing.Size(1120, 406);
             this.grid.TabIndex = 2;
             this.grid.SelectionChanged += new System.EventHandler(this.Grid_SelectionChanged);
-            this.grid.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(240, 244, 246);
-            this.grid.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);
-            this.grid.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.grid.DefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.grid.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
-            this.grid.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(222, 241, 236);
-            this.grid.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(35, 48, 60);
             // columns
             this.nameColumn.DataPropertyName = "FullName";
             this.nameColumn.HeaderText = "BORROWER";
-            this.nameColumn.Width = 185;
+            this.nameColumn.FillWeight = 185F;
             this.phoneColumn.DataPropertyName = "Phone";
             this.phoneColumn.HeaderText = "PHONE";
-            this.phoneColumn.Width = 125;
+            this.phoneColumn.FillWeight = 125F;
             this.emailColumn.DataPropertyName = "Email";
             this.emailColumn.HeaderText = "EMAIL";
-            this.emailColumn.Width = 185;
+            this.emailColumn.FillWeight = 235F;
             this.idTypeColumn.DataPropertyName = "IdentificationType";
             this.idTypeColumn.HeaderText = "ID TYPE";
-            this.idTypeColumn.Width = 150;
+            this.idTypeColumn.FillWeight = 150F;
             this.idNumberColumn.DataPropertyName = "IdentificationNumber";
             this.idNumberColumn.HeaderText = "ID NUMBER";
-            this.idNumberColumn.Width = 145;
+            this.idNumberColumn.FillWeight = 145F;
             this.accountColumn.DataPropertyName = "AccountUsername";
             this.accountColumn.HeaderText = "LOGIN";
-            this.accountColumn.Width = 130;
+            this.accountColumn.FillWeight = 130F;
             this.archivedColumn.DataPropertyName = "IsArchived";
             this.archivedColumn.HeaderText = "ARCHIVED";
-            this.archivedColumn.Width = 80;
+            this.archivedColumn.FillWeight = 90F;
+            this.archivedColumn.MinimumWidth = 85;
             // countLabel
             this.countLabel.BackColor = System.Drawing.Color.FromArgb(245, 247, 249);
             this.countLabel.Dock = System.Windows.Forms.DockStyle.Bottom;
@@ -208,6 +197,7 @@ namespace LendingSystem.UI
             this.countLabel.Text = "0 borrower records";
             this.countLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // CustomerManagementForm
+            this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(245, 247, 249);

@@ -7,7 +7,7 @@ namespace LendingSystem.UI
         private System.Windows.Forms.Panel headerPanel;
         private System.Windows.Forms.FlowLayoutPanel footerPanel;
         private System.Windows.Forms.Label titleLabel, subtitleLabel, countLabel;
-        private System.Windows.Forms.DataGridView productGrid;
+        private LendingGrid productGrid;
         private System.Windows.Forms.Button newButton, editButton;
 
         protected override void Dispose(bool disposing)
@@ -25,7 +25,7 @@ namespace LendingSystem.UI
             this.titleLabel = new System.Windows.Forms.Label();
             this.subtitleLabel = new System.Windows.Forms.Label();
             this.countLabel = new System.Windows.Forms.Label();
-            this.productGrid = new System.Windows.Forms.DataGridView();
+            this.productGrid = new LendingGrid();
             this.newButton = new System.Windows.Forms.Button();
             this.editButton = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.productGrid)).BeginInit();
@@ -39,7 +39,7 @@ namespace LendingSystem.UI
             this.BackColor = System.Drawing.Color.FromArgb(245, 247, 249);
 
             this.layoutPanel.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.layoutPanel.Padding = new System.Windows.Forms.Padding(24);
+            this.layoutPanel.Padding = new System.Windows.Forms.Padding(0, 24, 0, 12);
             this.layoutPanel.ColumnCount = 1;
             this.layoutPanel.RowCount = 3;
             this.layoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
@@ -47,6 +47,7 @@ namespace LendingSystem.UI
             this.layoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.layoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 54F));
 
+            this.headerPanel.Margin = new System.Windows.Forms.Padding(24, 0, 24, 0);
             this.headerPanel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.titleLabel.Text = "Loan product management";
             this.titleLabel.Location = new System.Drawing.Point(0, 0);
@@ -62,6 +63,7 @@ namespace LendingSystem.UI
             this.subtitleLabel.ForeColor = System.Drawing.Color.FromArgb(111, 126, 139);
             this.headerPanel.Controls.Add(this.subtitleLabel);
 
+            this.productGrid.Margin = System.Windows.Forms.Padding.Empty;
             this.productGrid.Dock = System.Windows.Forms.DockStyle.Fill;
             this.productGrid.ReadOnly = true;
             this.productGrid.AllowUserToAddRows = false;
@@ -69,10 +71,6 @@ namespace LendingSystem.UI
             this.productGrid.RowHeadersVisible = false;
             this.productGrid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.productGrid.MultiSelect = false;
-            this.productGrid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.productGrid.BackgroundColor = System.Drawing.Color.White;
-            this.productGrid.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.productGrid.ColumnHeadersHeight = 38;
             this.productGrid.Columns.Add("Id", "Id");
             this.productGrid.Columns.Add("Product", "Product");
             this.productGrid.Columns.Add("RateType", "Rate type");
@@ -81,6 +79,14 @@ namespace LendingSystem.UI
             this.productGrid.Columns.Add("MinAmount", "Min amount ₱");
             this.productGrid.Columns.Add("MaxAmount", "Max amount ₱");
             this.productGrid.Columns.Add("Status", "Status");
+            this.productGrid.Columns["Product"].FillWeight = 120F;
+            this.productGrid.Columns["RateType"].FillWeight = 121F;
+            this.productGrid.Columns["AnnualRate"].FillWeight = 88F;
+            this.productGrid.Columns["Fee"].FillWeight = 62F;
+            this.productGrid.Columns["MinAmount"].FillWeight = 104F;
+            this.productGrid.Columns["MaxAmount"].FillWeight = 104F;
+            this.productGrid.Columns["Status"].FillWeight = 88F;
+            this.productGrid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.productGrid.Columns[0].Visible = false;
             this.productGrid.SelectionChanged += new System.EventHandler(this.Grid_SelectionChanged);
             this.productGrid.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.Grid_CellDoubleClick);
@@ -88,7 +94,7 @@ namespace LendingSystem.UI
             this.footerPanel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.footerPanel.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
             this.footerPanel.WrapContents = false;
-            this.footerPanel.Margin = new System.Windows.Forms.Padding(0);
+            this.footerPanel.Margin = new System.Windows.Forms.Padding(16, 0, 24, 0);
             this.newButton.Text = "New product";
             this.newButton.Size = new System.Drawing.Size(150, 40);
             this.newButton.Margin = new System.Windows.Forms.Padding(8, 4, 0, 4);
