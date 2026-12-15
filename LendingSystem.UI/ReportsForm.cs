@@ -52,7 +52,7 @@ namespace LendingSystem.UI
                     if (rate.Value == 0) return;
                     break;
                 case "Portfolio at risk (PAR30)": hint.Text = "Share of active principal on loans more than 30 days beyond grace. Blank when no principal is outstanding."; break;
-                case "Top borrowers": hint.Text = "Top 10 by total released principal. Records without an account or profile are listed by loan."; break;
+                case "Top borrowers": hint.Text = "Top 10 by total released principal. Grouped by borrower profile."; break;
                 case "Customer payment behavior": hint.Text = "Late payments count installments with a payment after the due date. Past due includes the grace period."; break;
                 case "Pre-terminated loans": hint.Text = "Loans fully repaid before their final due date."; break;
                 case "Expected vs actual": hint.Text += "   •   Scheduled amounts before penalties vs all receipts"; break;

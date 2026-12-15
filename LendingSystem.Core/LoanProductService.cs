@@ -28,11 +28,12 @@ namespace LendingSystem.Core
             var all=repository.LoadAll();if(all.Any(p=>p.Id!=product.Id&&String.Equals(p.Name,product.Name,StringComparison.OrdinalIgnoreCase)))throw new ArgumentException("A loan product with that name already exists.");
             var index=all.ToList().FindIndex(p=>p.Id==product.Id);if(index<0)all.Add(product);else all[index]=product;repository.SaveAll(all);
         }
-        public void ValidateApplication(string productName,decimal amount,int term)
+        public LoanProduct ValidateApplication(string productId,decimal amount,int term)
         {
-            var p=GetProducts(true).FirstOrDefault(x=>x.Name==productName);if(p==null)throw new ArgumentException("That loan product is not active.");
+            var p=GetProducts(true).FirstOrDefault(x=>x.Id==productId);if(p==null)throw new ArgumentException("That loan product is not active.");
             if(amount<p.MinimumAmount||amount>p.MaximumAmount)throw new ArgumentException("Requested amount must be between ₱"+p.MinimumAmount.ToString("N2")+" and ₱"+p.MaximumAmount.ToString("N2")+" for this product.");
             if(!p.TermsMonths.Contains(term))throw new ArgumentException("The selected repayment term is not available for this product.");
+            return p;
         }
         private static List<LoanProduct> CreateDefaults()
         {

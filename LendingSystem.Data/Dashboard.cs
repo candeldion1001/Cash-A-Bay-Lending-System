@@ -13,15 +13,15 @@ namespace LendingSystem.Data
         // Schedules are generated on first access in Collections. Until then
         // the first installment falls one month after release.
         private const string DueLoans = @"
-            FROM loan_applications a
+            FROM loan_application_details a
             LEFT JOIN loan_disbursements d ON d.application_id=a.id
-            LEFT JOIN loan_products l ON l.name=a.loan_product
+            LEFT JOIN loan_products l ON l.id=a.loan_product_id
             LEFT JOIN (
                 SELECT loan_application_id, MIN(CASE WHEN
                     principal_due+interest_due+charges_due+penalty_due >
                     principal_paid+interest_paid+charges_paid+penalty_paid
                     THEN due_date END) due
-                FROM loan_payment_schedule GROUP BY loan_application_id
+                FROM loan_installment_balances GROUP BY loan_application_id
             ) s ON s.loan_application_id=a.id
             WHERE a.status='Active' ";
         private const string DueDate = @"IF(s.loan_application_id IS NULL,
@@ -31,9 +31,9 @@ namespace LendingSystem.Data
         private const string Today = " FROM loan_payments WHERE paid_at>=CURDATE() AND paid_at<CURDATE()+INTERVAL 1 DAY)";
         private const string Collections = "(SELECT COALESCE(SUM(amount),0)" + Today;
         private const string Applications = @"SELECT reference,borrower_name,loan_product,status,submitted_at
-            FROM loan_applications ORDER BY submitted_at DESC,reference DESC LIMIT 20";
+            FROM loan_application_details ORDER BY submitted_at DESC,reference DESC LIMIT 20";
         private const string Transactions = @"SELECT p.reference,a.borrower_name,p.amount,'Payment',p.paid_at
-            FROM loan_payments p JOIN loan_applications a ON a.id=p.loan_application_id
+            FROM loan_payments p JOIN loan_application_details a ON a.id=p.loan_application_id
             UNION ALL SELECT reference,borrower_name,principal,'Release',disbursed_at FROM loan_disbursements
             ORDER BY 5 DESC,1 DESC LIMIT 20";
 
@@ -51,7 +51,7 @@ namespace LendingSystem.Data
                 COUNT(CASE WHEN late_days BETWEEN 31 AND 60 THEN 1 END),
                 COUNT(CASE WHEN late_days > 60 THEN 1 END),
                 COUNT(DISTINCT CASE WHEN late_days > 0 THEN customer END)
-                FROM (SELECT COALESCE(NULLIF(a.borrower_account_id,''),a.profile_id,a.reference) customer,
+                FROM (SELECT a.profile_id customer,
                 DATEDIFF(CURDATE()," + DueDate + ")-IF(d.daily_penalty_rate IS NULL,IFNULL(l.grace_period_days,0),d.grace_days) late_days "
                 + DueLoans + scope + ") aging";
             using (var reader = command.ExecuteReader())
@@ -65,12 +65,12 @@ namespace LendingSystem.Data
                 command.CommandText = @"SELECT (SELECT COUNT(*)" + Today + @",
                     (SELECT COUNT(*) FROM loan_disbursements WHERE disbursed_at>=CURDATE()
                      AND disbursed_at<CURDATE()+INTERVAL 1 DAY),
-                    (SELECT COUNT(*) FROM loan_payments WHERE paid_at>=CURDATE() AND paid_at<CURDATE()+INTERVAL 1 DAY AND id IN (SELECT payment_id FROM loan_payment_allocations WHERE payment_type='Advance'))";
+                    (SELECT COUNT(*) FROM loan_payments WHERE paid_at>=CURDATE() AND paid_at<CURDATE()+INTERVAL 1 DAY AND payment_type='Advance')";
             else
                 command.CommandText = @"SELECT COUNT(CASE WHEN a.status='Pending' THEN 1 END),
                     COUNT(CASE WHEN a.status='Under Review' THEN 1 END),
                     COUNT(CASE WHEN a.status='Pending Level 2 Approval' THEN 1 END)
-                    FROM loan_applications a WHERE 1=1" + scope;
+                    FROM loan_application_details a WHERE 1=1" + scope;
             using (var reader = command.ExecuteReader())
             {
                 if (!reader.Read()) throw new DataException();
@@ -87,31 +87,31 @@ namespace LendingSystem.Data
                 case "borrower":
                     if (String.IsNullOrWhiteSpace(user.Id)) throw new InvalidOperationException();
                     metrics = @"SELECT COUNT(*),(SELECT MIN(" + DueDate + ")" + DueLoans + @" AND a.borrower_account_id=@account),
-                        (SELECT COALESCE(SUM(p.amount),0) FROM loan_payments p JOIN loan_applications b
+                        (SELECT COALESCE(SUM(p.amount),0) FROM loan_payments p JOIN loan_application_details b
                          ON b.id=p.loan_application_id WHERE b.borrower_account_id=@account),
-                        (SELECT COUNT(*) FROM loan_applications WHERE borrower_account_id=@account
+                        (SELECT COUNT(*) FROM loan_application_details WHERE borrower_account_id=@account
                          AND status IN ('Pending','Under Review','Pending Level 2 Approval'))
-                        FROM loan_applications WHERE borrower_account_id=@account AND status='Active'";
+                        FROM loan_application_details WHERE borrower_account_id=@account AND status='Active'";
                     activity = @"SELECT reference,loan_product,requested_amount,status,submitted_at
-                        FROM loan_applications WHERE borrower_account_id=@account ORDER BY submitted_at DESC,reference DESC LIMIT 20";
+                        FROM loan_application_details WHERE borrower_account_id=@account ORDER BY submitted_at DESC,reference DESC LIMIT 20";
                     break;
                 case "admin":
                     metrics = @"SELECT COUNT(CASE WHEN status='Active' THEN 1 END),
                         COUNT(CASE WHEN status IN ('Pending','Under Review','Pending Level 2 Approval') THEN 1 END),"
-                        + Collections + "," + Overdue + " FROM loan_applications";
+                        + Collections + "," + Overdue + " FROM loan_application_details";
                     activity = Applications;
                     break;
                 case "loan officer":
                     metrics = @"SELECT COUNT(CASE WHEN status='Active' THEN 1 END),
                         COUNT(CASE WHEN status='Under Review' THEN 1 END),
                         COUNT(CASE WHEN status='Pending Level 2 Approval' THEN 1 END),"
-                        + Overdue + " FROM loan_applications";
+                        + Overdue + " FROM loan_application_details";
                     activity = Applications;
                     break;
                 case "cashier":
                     metrics = "SELECT " + Collections + @",
-                        (SELECT COUNT(*) FROM loan_applications WHERE status IN ('Approved','Approved with Conditions')),
-                        (SELECT COUNT(*) FROM loan_applications WHERE status='Active')," + Overdue;
+                        (SELECT COUNT(*) FROM loan_application_details WHERE status IN ('Approved','Approved with Conditions')),
+                        (SELECT COUNT(*) FROM loan_application_details WHERE status='Active')," + Overdue;
                     activity = Transactions;
                     break;
                 default: throw new UnauthorizedAccessException();

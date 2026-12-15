@@ -28,14 +28,15 @@ namespace LendingSystem.UI
                 return;
             }
             productBox.Items.Clear();
-            foreach (var product in products.GetProducts(true)) productBox.Items.Add(product.Name);
+            productBox.DisplayMember = nameof(LoanProduct.Name);
+            foreach (var product in products.GetProducts(true)) productBox.Items.Add(product);
             if (productBox.Items.Count > 0) productBox.SelectedIndex = 0;
         }
 
         private void Product_Changed(object sender, EventArgs e)
         {
             if (products == null || productBox.SelectedItem == null) return;
-            var product = products.GetProducts(true).FirstOrDefault(p => p.Name == Convert.ToString(productBox.SelectedItem));
+            var product = productBox.SelectedItem as LoanProduct;
             if (product == null) return;
             termBox.Items.Clear(); foreach (var term in product.TermsMonths.OrderBy(x => x)) termBox.Items.Add(term + " months");
             if (termBox.Items.Count > 0) termBox.SelectedIndex = 0;
@@ -97,8 +98,10 @@ namespace LendingSystem.UI
                 if (choice == null && currentUser.Role != "Borrower") throw new InvalidOperationException("Select a borrower.");
                 var borrowerName = choice == null ? currentUser.DisplayName : choice.Profile.FullName;
                 var borrowerId = choice == null ? currentUser.Id : choice.Profile.AccountId;
+                var product = productBox.SelectedItem as LoanProduct;
+                if (product == null) throw new InvalidOperationException("Select a loan product.");
                 var application = service.Submit(new LoanApplication { ProfileId = choice == null ? null : choice.Profile.Id, BorrowerAccountId = borrowerId, BorrowerName = borrowerName,
-                    LoanProduct = Convert.ToString(productBox.SelectedItem), RequestedAmount = Decimal.Parse(amountBox.Text), Purpose = purposeBox.Text,
+                    LoanProductId = product.Id, LoanProduct = product.Name, RequestedAmount = Decimal.Parse(amountBox.Text), Purpose = purposeBox.Text,
                     TermMonths = Int32.Parse(Convert.ToString(termBox.SelectedItem).Split(' ')[0]), DesiredReleaseDate = releaseDatePicker.Value.Date,
                     CoMaker = coMakerBox.Text, CollateralNotes = collateralBox.Text,
                     DocumentsProvided = documentsProvidedCombo.GetCheckedItems().ToList() });

@@ -13,7 +13,7 @@ flowchart LR
         settings([Configure limit and inspect audit log])
         assign([Assign an officer])
         mine([Monitor assigned loans])
-        profile([Maintain borrower information and guarantor])
+        profile([Maintain borrower information and guarantors])
         classify([Classify or blacklist a borrower])
         product([Set product rules and calculation method])
         apply([Submit application])

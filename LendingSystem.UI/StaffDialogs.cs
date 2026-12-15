@@ -25,7 +25,7 @@ namespace LendingSystem.UI
                     build((caption, control) => {
                         int row = fields.RowCount++;
                         bool wide = control is DataGridView;
-                        fields.RowStyles.Add(new RowStyle(SizeType.Absolute, wide ? 330 : 48));
+                        fields.RowStyles.Add(new RowStyle(SizeType.Absolute, wide ? control.Height : 48));
                         control.Dock = DockStyle.Fill;
                         if (!wide) fields.Controls.Add(new Label { Text = caption, Dock = DockStyle.Fill,
                             ForeColor = Color.FromArgb(23,50,74), TextAlign = ContentAlignment.MiddleLeft }, 0, row);
@@ -60,7 +60,7 @@ namespace LendingSystem.UI
                 limit.Value = StaffStore.Limit(actor);
                 add("Officer approval limit (PHP)", limit);
                 add("Above this amount", new Label { Text = "An officer recommends the loan and an administrator decides." });
-                add("", new DataGridView { ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
+                add("", new DataGridView { Height = 330, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
                     RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells,
                     DataSource = StaffStore.Log(actor) });
             }, () => StaffStore.SetLimit(actor, limit.Value));
@@ -71,8 +71,13 @@ namespace LendingSystem.UI
             var employer = new TextBox { MaxLength = 150 };
             var income = Money(0);
             var since = new DateTimePicker { ShowCheckBox = true, MaxDate = DateTime.Today };
-            var name = new TextBox { MaxLength = 100 };
-            var contact = new TextBox { MaxLength = 80 };
+            var guarantors = new DataGridView {
+                Height = 146, AllowUserToAddRows = true, AllowUserToDeleteRows = true,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = Color.White, AccessibleName = "Borrower guarantors"
+            };
+            guarantors.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Guarantor name", MaxInputLength = 100 });
+            guarantors.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Contact", MaxInputLength = 80 });
             var category = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Enabled = user.Role == "Admin" };
             category.Items.AddRange(new object[] { "Regular", "VIP", "Blacklisted" });
             var reason = new TextBox { MaxLength = 500, Enabled = category.Enabled };
@@ -82,22 +87,33 @@ namespace LendingSystem.UI
                 income.Value = d.Income;
                 since.Value = d.Since ?? DateTime.Today;
                 since.Checked = d.Since.HasValue;
-                name.Text = d.Guarantor.Name;
-                contact.Text = d.Guarantor.Contact;
+                foreach (var guarantor in d.Guarantors)
+                    guarantors.Rows.Add(guarantor.Name, guarantor.Contact);
                 category.SelectedItem = d.Category;
                 reason.Text = d.Reason;
                 add("Employer", employer);
                 add("Monthly income (PHP)", income);
                 add("Employed since", since);
-                add("Guarantor name", name);
-                add("Guarantor contact", contact);
                 add("Classification", category);
                 add("Blacklist reason", reason);
-            }, () => StaffStore.SaveDetails(user, profile.Id, new CustomerDetails {
-                Employer = employer.Text.Trim(), Income = income.Value, Since = since.Checked ? (DateTime?)since.Value.Date : null,
-                Guarantor = new Guarantor { Name = name.Text.Trim(), Contact = contact.Text.Trim() },
-                Category = category.Text, Reason = reason.Text.Trim()
-            }));
+                add("Guarantors (optional)", new Label { Text = "Use the blank row to add. Select a row and press Delete to remove it." });
+                add("", guarantors);
+            }, () => {
+                if (!guarantors.EndEdit()) throw new InvalidOperationException("Finish editing the guarantor row.");
+                var details = new CustomerDetails {
+                    Employer = employer.Text.Trim(), Income = income.Value, Since = since.Checked ? (DateTime?)since.Value.Date : null,
+                    Category = category.Text, Reason = reason.Text.Trim()
+                };
+                foreach (DataGridViewRow row in guarantors.Rows)
+                {
+                    if (row.IsNewRow) continue;
+                    string name = Convert.ToString(row.Cells[0].Value).Trim();
+                    string contact = Convert.ToString(row.Cells[1].Value).Trim();
+                    if (name.Length != 0 || contact.Length != 0)
+                        details.Guarantors.Add(new Guarantor { Name = name, Contact = contact });
+                }
+                StaffStore.SaveDetails(user, profile.Id, details);
+            });
         }
     }
 }

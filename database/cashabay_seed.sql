@@ -18,14 +18,12 @@ CREATE TABLE IF NOT EXISTS user_accounts (
 CREATE TABLE IF NOT EXISTS borrowers (
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   account_id VARCHAR(64) NULL UNIQUE,
-  account_username VARCHAR(50) NULL,
   full_name VARCHAR(100) NOT NULL,
   phone TEXT NULL,
   email TEXT NULL,
   address TEXT NULL,
   identification_type VARCHAR(50) NULL,
   identification_number TEXT NULL,
-  is_archived TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL,
   archived_at DATETIME NULL,
   INDEX ix_borrowers_name (full_name),
@@ -62,13 +60,12 @@ CREATE TABLE IF NOT EXISTS loan_product_documents (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS loan_applications (
-  profile_id VARCHAR(64) NULL,
+  profile_id VARCHAR(64) NOT NULL,
   officer_id VARCHAR(64) NULL,
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   reference VARCHAR(64) NOT NULL UNIQUE,
-  borrower_account_id VARCHAR(64) NULL,
-  borrower_name VARCHAR(100) NOT NULL,
-  loan_product VARCHAR(80) NOT NULL,
+  name_at_submission VARCHAR(100) NOT NULL,
+  loan_product_id VARCHAR(64) NOT NULL,
   requested_amount DECIMAL(14,2) NOT NULL,
   purpose VARCHAR(500) NOT NULL,
   term_months INT NOT NULL,
@@ -78,11 +75,10 @@ CREATE TABLE IF NOT EXISTS loan_applications (
   status VARCHAR(30) NOT NULL DEFAULT 'Pending',
   submitted_at DATETIME NOT NULL,
   review_notes VARCHAR(1000) NULL,
-  INDEX ix_applications_borrower (borrower_account_id),
   INDEX ix_applications_status_date (status,submitted_at),
-  CONSTRAINT fk_application_profile FOREIGN KEY (profile_id) REFERENCES borrowers(id) ON DELETE SET NULL,
+  CONSTRAINT fk_application_profile FOREIGN KEY (profile_id) REFERENCES borrowers(id) ON DELETE RESTRICT,
   CONSTRAINT fk_application_officer FOREIGN KEY (officer_id) REFERENCES user_accounts(id) ON DELETE SET NULL,
-  CONSTRAINT fk_applications_borrower FOREIGN KEY (borrower_account_id) REFERENCES user_accounts(id) ON DELETE SET NULL ON UPDATE CASCADE
+  CONSTRAINT fk_application_product FOREIGN KEY (loan_product_id) REFERENCES loan_products(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS loan_application_documents (
@@ -123,7 +119,6 @@ CREATE TABLE IF NOT EXISTS loan_disbursements (
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   reference VARCHAR(64) NOT NULL UNIQUE,
   application_id VARCHAR(64) NOT NULL UNIQUE,
-  application_reference VARCHAR(64) NOT NULL,
   borrower_name VARCHAR(100) NOT NULL,
   loan_product VARCHAR(80) NOT NULL,
   interest_type VARCHAR(20) NOT NULL,
@@ -145,6 +140,7 @@ CREATE TABLE IF NOT EXISTS loan_payments (
   reference VARCHAR(64) NOT NULL UNIQUE,
   loan_application_id VARCHAR(64) NOT NULL,
   amount DECIMAL(14,2) NOT NULL,
+  payment_type VARCHAR(30) NOT NULL,
   payment_method VARCHAR(30) NOT NULL,
   paid_at DATETIME NOT NULL,
   recorded_by VARCHAR(100) NOT NULL,
@@ -163,13 +159,8 @@ CREATE TABLE IF NOT EXISTS loan_payment_schedule (
   interest_due DECIMAL(14,2) NOT NULL,
   penalty_due DECIMAL(14,2) NOT NULL DEFAULT 0,
   charges_due DECIMAL(14,2) NOT NULL DEFAULT 0,
-  principal_paid DECIMAL(14,2) NOT NULL DEFAULT 0,
-  interest_paid DECIMAL(14,2) NOT NULL DEFAULT 0,
-  penalty_paid DECIMAL(14,2) NOT NULL DEFAULT 0,
-  charges_paid DECIMAL(14,2) NOT NULL DEFAULT 0,
-  status VARCHAR(24) NOT NULL DEFAULT 'Upcoming',
   UNIQUE KEY uq_schedule_installment (loan_application_id,installment_no),
-  INDEX ix_schedule_due_status (due_date,status),
+  INDEX ix_schedule_due (due_date),
   CONSTRAINT fk_schedule_application FOREIGN KEY (loan_application_id)
     REFERENCES loan_applications(id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
@@ -177,7 +168,6 @@ CREATE TABLE IF NOT EXISTS loan_payment_schedule (
 CREATE TABLE IF NOT EXISTS loan_payment_allocations (
   payment_id VARCHAR(64) NOT NULL,
   installment_id VARCHAR(64) NOT NULL,
-  payment_type VARCHAR(30) NOT NULL,
   interest_amount DECIMAL(14,2) NOT NULL DEFAULT 0,
   principal_amount DECIMAL(14,2) NOT NULL DEFAULT 0,
   penalty_amount DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -232,8 +222,6 @@ CREATE TABLE IF NOT EXISTS borrower_details (
   monthly_income DECIMAL(14,2) NOT NULL,
   employed_since DATE NULL,
   vip TINYINT(1) NOT NULL DEFAULT 0,
-  guarantor_name VARCHAR(100) NOT NULL,
-  guarantor_contact VARCHAR(80) NOT NULL,
   FOREIGN KEY (borrower_id) REFERENCES borrowers(id)
 ) ENGINE=InnoDB;
 
@@ -252,3 +240,50 @@ CREATE TABLE IF NOT EXISTS staff_audit (
   details VARCHAR(1500) NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS borrower_guarantors (
+  borrower_id VARCHAR(64) NOT NULL,
+  position_no INT NOT NULL,
+  full_name VARCHAR(100) NOT NULL,
+  contact VARCHAR(80) NOT NULL,
+  PRIMARY KEY (borrower_id,position_no),
+  CONSTRAINT fk_guarantor_profile FOREIGN KEY (borrower_id) REFERENCES borrowers(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW loan_application_details AS
+SELECT a.id,a.reference,a.profile_id,a.officer_id,b.account_id AS borrower_account_id,
+       a.name_at_submission AS borrower_name,a.loan_product_id,p.name AS loan_product,
+       a.requested_amount,a.purpose,a.term_months,a.desired_release_date,a.co_maker,
+       a.collateral_notes,a.status,a.submitted_at,a.review_notes
+FROM loan_applications a
+JOIN borrowers b ON b.id=a.profile_id
+JOIN loan_products p ON p.id=a.loan_product_id;
+
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW installment_payments AS
+SELECT installment_id,SUM(principal_amount) AS principal_paid,SUM(interest_amount) AS interest_paid,
+       SUM(penalty_amount) AS penalty_paid,SUM(charges_amount) AS charges_paid
+FROM loan_payment_allocations
+GROUP BY installment_id;
+
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW loan_installment_balances AS
+SELECT s.id,s.loan_application_id,s.installment_no,s.due_date,s.principal_due,s.interest_due,
+       s.penalty_due,s.charges_due,s.carried_penalty,
+       COALESCE(x.principal_paid,0) AS principal_paid,COALESCE(x.interest_paid,0) AS interest_paid,
+       COALESCE(x.penalty_paid,0) AS penalty_paid,COALESCE(x.charges_paid,0) AS charges_paid,
+       CASE
+         WHEN s.principal_due+s.interest_due+s.penalty_due+s.charges_due <=
+              COALESCE(x.principal_paid+x.interest_paid+x.penalty_paid+x.charges_paid,0) THEN 'Paid'
+         WHEN DATEDIFF(CURDATE(),s.due_date) > IF(d.daily_penalty_rate IS NULL,p.grace_period_days,d.grace_days) THEN 'Overdue'
+         WHEN x.principal_paid+x.interest_paid+x.penalty_paid+x.charges_paid > 0 THEN 'Partially Paid'
+         WHEN CURDATE()>=s.due_date THEN 'Due'
+         ELSE 'Upcoming'
+       END AS status
+FROM loan_payment_schedule s
+JOIN loan_applications a ON a.id=s.loan_application_id
+JOIN loan_products p ON p.id=a.loan_product_id
+LEFT JOIN loan_disbursements d ON d.application_id=s.loan_application_id
+LEFT JOIN installment_payments x ON x.installment_id=s.id;
+
+INSERT IGNORE INTO app_migrations(migration_key,completed_at)
+SELECT '007_database_normalization',NOW() FROM information_schema.columns
+WHERE table_schema=DATABASE() AND table_name='loan_applications' AND column_name='loan_product_id';

@@ -1,6 +1,35 @@
 # Cash-A-Bay database
 
-The diagram describes the schema after migration 006. The column catalog below preserves exact MySQL types and defaults. PK and FK lists can be composite. Snapshot names and audit identifiers are historical values.
+The diagram describes the schema after migration 007. The column catalog below preserves exact MySQL types and defaults. PK and FK lists can be composite. Snapshot names and audit identifiers are historical values.
+
+## Third normal form (3NF)
+
+The schema contains 20 base tables and three read views. The design uses the following business rules. See [migration and backup steps](../database/README.md) before upgrading.
+
+| Record | What identifies it | Where dependent facts live |
+|---|---|---|
+| Customer | Borrower ID | An optional unique account link supplies the current username. The archive date determines whether the profile is archived. A customer without a login can still have loans. |
+| Guarantor entry | Borrower ID and position | Each entry holds a name and contact for that borrower. Neither value identifies a person across borrowers. Each borrower can have zero or more entries. |
+| Application | Application ID or unique reference | Required profile and product IDs identify the borrower and product. The account comes from the profile. Product names can change without breaking the link. |
+| Product term or document | Product ID and month count or document name | Each allowed choice has one row. Application document reviews use the full application and document key. |
+| Disbursement | Release ID, unique release reference or unique application ID | The application supplies its reference. The release records the actual terms agreed at that time. |
+| Receipt | Payment ID or unique receipt reference | Payment type, payment method, amount received and date belong to the receipt even when it covers several installments. |
+| Allocation | Payment ID and installment ID | Only the four component amounts belong to the pair. A payment type would depend on just one half of this key. |
+| Installment | Installment ID or loan ID and installment number | The schedule holds due dates, amounts due and assessed penalties. Paid amounts come from the allocation ledger. Status comes from the balance, date and applicable grace period. |
+
+These choices separate repeated entries into rows (1NF), remove facts that depend on only part of a composite key (2NF), and avoid storing current attributes reached through another non-key attribute (3NF).
+
+**Historical values.** The application records the name at submission. Disbursements preserve the printed borrower name, product label, rate, fees and agreed amounts. Staff audit names and recorded-by values describe the event. These values must survive later edits to accounts and products. Current application status is the workflow state. Status history records transitions and notes, including events that do not change that state.
+
+### Read views
+
+- `loan_application_details` resolves the linked account and current product name. Borrower-facing queries still filter by the signed-in account ID.
+- `installment_payments` sums principal, interest, penalty and charge allocations for each installment.
+- `loan_installment_balances` includes unpaid installments with zero paid, and calculates status using the database date. The application assesses penalties and handles backdated previews. Keep database and client dates aligned.
+
+The views use invoker privileges. They provide reusable queries, while authorization remains the responsibility of the caller.
+
+## Entity relationships
 
 ```mermaid
 erDiagram
@@ -17,14 +46,12 @@ erDiagram
     borrowers {
         VARCHAR id PK
         VARCHAR account_id FK
-        VARCHAR account_username
         VARCHAR full_name
         TEXT phone
         TEXT email
         TEXT address
         VARCHAR identification_type
         TEXT identification_number
-        TINYINT is_archived
         DATETIME created_at
         DATETIME archived_at
     }
@@ -55,9 +82,8 @@ erDiagram
         VARCHAR officer_id FK
         VARCHAR id PK
         VARCHAR reference
-        VARCHAR borrower_account_id FK
-        VARCHAR borrower_name
-        VARCHAR loan_product
+        VARCHAR name_at_submission
+        VARCHAR loan_product_id FK
         DECIMAL requested_amount
         VARCHAR purpose
         INT term_months
@@ -94,7 +120,6 @@ erDiagram
         VARCHAR id PK
         VARCHAR reference
         VARCHAR application_id FK
-        VARCHAR application_reference
         VARCHAR borrower_name
         VARCHAR loan_product
         VARCHAR interest_type
@@ -112,6 +137,7 @@ erDiagram
         VARCHAR reference
         VARCHAR loan_application_id FK
         DECIMAL amount
+        VARCHAR payment_type
         VARCHAR payment_method
         DATETIME paid_at
         VARCHAR recorded_by
@@ -126,16 +152,10 @@ erDiagram
         DECIMAL interest_due
         DECIMAL penalty_due
         DECIMAL charges_due
-        DECIMAL principal_paid
-        DECIMAL interest_paid
-        DECIMAL penalty_paid
-        DECIMAL charges_paid
-        VARCHAR status
     }
     loan_payment_allocations {
         VARCHAR payment_id PK, FK
         VARCHAR installment_id PK, FK
-        VARCHAR payment_type
         DECIMAL interest_amount
         DECIMAL principal_amount
         DECIMAL penalty_amount
@@ -160,8 +180,6 @@ erDiagram
         DECIMAL monthly_income
         DATE employed_since
         TINYINT vip
-        VARCHAR guarantor_name
-        VARCHAR guarantor_contact
     }
     lending_settings {
         INT id PK
@@ -176,12 +194,18 @@ erDiagram
         VARCHAR details
         DATETIME created_at
     }
+    borrower_guarantors {
+        VARCHAR borrower_id PK, FK
+        INT position_no PK
+        VARCHAR full_name
+        VARCHAR contact
+    }
     user_accounts |o--o| borrowers : "account_id"
     loan_products ||--o{ loan_product_terms : "product_id"
     loan_products ||--o{ loan_product_documents : "product_id"
-    borrowers |o--o{ loan_applications : "profile_id"
+    borrowers ||--o{ loan_applications : "profile_id"
     user_accounts |o--o{ loan_applications : "officer_id"
-    user_accounts |o--o{ loan_applications : "borrower_account_id"
+    loan_products ||--o{ loan_applications : "loan_product_id"
     loan_applications ||--o{ loan_application_documents : "application_id"
     loan_application_documents ||--o| loan_application_document_reviews : "application_id,document_name"
     loan_applications ||--o{ loan_application_status_history : "application_id"
@@ -192,6 +216,7 @@ erDiagram
     loan_payment_schedule ||--o{ loan_payment_allocations : "installment_id"
     borrowers ||--o| borrower_blacklist : "borrower_id"
     borrowers ||--o| borrower_details : "borrower_id"
+    borrowers ||--o{ borrower_guarantors : "borrower_id"
 ```
 
 ## user_accounts
@@ -213,14 +238,12 @@ erDiagram
 |---|---|---|
 | id | `VARCHAR(64) NOT NULL PRIMARY KEY` | PK |
 | account_id | `VARCHAR(64) NULL UNIQUE` | FK |
-| account_username | `VARCHAR(50) NULL` |  |
 | full_name | `VARCHAR(100) NOT NULL` |  |
 | phone | `TEXT NULL` |  |
 | email | `TEXT NULL` |  |
 | address | `TEXT NULL` |  |
 | identification_type | `VARCHAR(50) NULL` |  |
 | identification_number | `TEXT NULL` |  |
-| is_archived | `TINYINT(1) NOT NULL DEFAULT 0` |  |
 | created_at | `DATETIME NOT NULL` |  |
 | archived_at | `DATETIME NULL` |  |
 
@@ -259,13 +282,12 @@ erDiagram
 
 | Column | MySQL definition | Key |
 |---|---|---|
-| profile_id | `VARCHAR(64) NULL` | FK |
+| profile_id | `VARCHAR(64) NOT NULL` | FK |
 | officer_id | `VARCHAR(64) NULL` | FK |
 | id | `VARCHAR(64) NOT NULL PRIMARY KEY` | PK |
 | reference | `VARCHAR(64) NOT NULL UNIQUE` |  |
-| borrower_account_id | `VARCHAR(64) NULL` | FK |
-| borrower_name | `VARCHAR(100) NOT NULL` |  |
-| loan_product | `VARCHAR(80) NOT NULL` |  |
+| name_at_submission | `VARCHAR(100) NOT NULL` |  |
+| loan_product_id | `VARCHAR(64) NOT NULL` | FK |
 | requested_amount | `DECIMAL(14,2) NOT NULL` |  |
 | purpose | `VARCHAR(500) NOT NULL` |  |
 | term_months | `INT NOT NULL` |  |
@@ -314,7 +336,6 @@ erDiagram
 | id | `VARCHAR(64) NOT NULL PRIMARY KEY` | PK |
 | reference | `VARCHAR(64) NOT NULL UNIQUE` |  |
 | application_id | `VARCHAR(64) NOT NULL UNIQUE` | FK |
-| application_reference | `VARCHAR(64) NOT NULL` |  |
 | borrower_name | `VARCHAR(100) NOT NULL` |  |
 | loan_product | `VARCHAR(80) NOT NULL` |  |
 | interest_type | `VARCHAR(20) NOT NULL` |  |
@@ -335,6 +356,7 @@ erDiagram
 | reference | `VARCHAR(64) NOT NULL UNIQUE` |  |
 | loan_application_id | `VARCHAR(64) NOT NULL` | FK |
 | amount | `DECIMAL(14,2) NOT NULL` |  |
+| payment_type | `VARCHAR(30) NOT NULL` |  |
 | payment_method | `VARCHAR(30) NOT NULL` |  |
 | paid_at | `DATETIME NOT NULL` |  |
 | recorded_by | `VARCHAR(100) NOT NULL` |  |
@@ -352,11 +374,6 @@ erDiagram
 | interest_due | `DECIMAL(14,2) NOT NULL` |  |
 | penalty_due | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
 | charges_due | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
-| principal_paid | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
-| interest_paid | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
-| penalty_paid | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
-| charges_paid | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
-| status | `VARCHAR(24) NOT NULL DEFAULT 'Upcoming'` |  |
 
 ## loan_payment_allocations
 
@@ -364,7 +381,6 @@ erDiagram
 |---|---|---|
 | payment_id | `VARCHAR(64) NOT NULL` | PK, FK |
 | installment_id | `VARCHAR(64) NOT NULL` | PK, FK |
-| payment_type | `VARCHAR(30) NOT NULL` |  |
 | interest_amount | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
 | principal_amount | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
 | penalty_amount | `DECIMAL(14,2) NOT NULL DEFAULT 0` |  |
@@ -401,8 +417,6 @@ erDiagram
 | monthly_income | `DECIMAL(14,2) NOT NULL` |  |
 | employed_since | `DATE NULL` |  |
 | vip | `TINYINT(1) NOT NULL DEFAULT 0` |  |
-| guarantor_name | `VARCHAR(100) NOT NULL` |  |
-| guarantor_contact | `VARCHAR(80) NOT NULL` |  |
 
 ## lending_settings
 
@@ -422,3 +436,12 @@ erDiagram
 | subject_id | `VARCHAR(64) NOT NULL` |  |
 | details | `VARCHAR(1500) NOT NULL` |  |
 | created_at | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` |  |
+
+## borrower_guarantors
+
+| Column | MySQL definition | Key |
+|---|---|---|
+| borrower_id | `VARCHAR(64) NOT NULL` | PK, FK |
+| position_no | `INT NOT NULL` | PK |
+| full_name | `VARCHAR(100) NOT NULL` |  |
+| contact | `VARCHAR(80) NOT NULL` |  |

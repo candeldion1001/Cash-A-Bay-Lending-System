@@ -66,6 +66,7 @@ classDiagram
         +String ProfileId
         +String BorrowerAccountId
         +String BorrowerName
+        +String LoanProductId
         +String LoanProduct
         +Decimal RequestedAmount
         +String Purpose
@@ -285,7 +286,7 @@ classDiagram
         -ILoanProductRepository repository
         +GetProducts(Boolean activeOnly) IList~LoanProduct~
         +Save(LoanProduct product) Void
-        +ValidateApplication(String productName, Decimal amount, Int32 term) Void
+        +ValidateApplication(String productId, Decimal amount, Int32 term) LoanProduct
         -CreateDefaults() List~LoanProduct~
     }
 LoanProductService --> ILoanProductRepository
@@ -358,7 +359,7 @@ classDiagram
         +String Employer
         +Decimal Income
         +Nullable~DateTime~ Since
-        +Guarantor Guarantor
+        +List~Guarantor~ Guarantors
         +String Category
         +String Reason
     }
@@ -379,7 +380,7 @@ classDiagram
         +Generate(Decimal principal, Decimal rate, Int32 months) IEnumerable~AmortizationRow~
     }
 User <|-- Borrower
-CustomerDetails --> Guarantor
+CustomerDetails "1" --> "0..*" Guarantor
 InterestCalculator <|-- InterestCalculator_Declining
 ```
 

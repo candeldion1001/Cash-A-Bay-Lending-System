@@ -26,7 +26,10 @@ namespace LendingSystem.Core
         { return repository.LoadAll().OrderByDescending(a => a.SubmittedAt).ToList(); }
 
         public IList<LoanApplication> GetForBorrower(string accountId)
-        { return GetAll().Where(a => a.BorrowerAccountId == accountId).ToList(); }
+        {
+            if (String.IsNullOrWhiteSpace(accountId)) throw new ArgumentException("A borrower account is required.");
+            return GetAll().Where(a => a.BorrowerAccountId == accountId).ToList();
+        }
 
         public LoanApplication Submit(LoanApplication application)
         {
@@ -41,8 +44,8 @@ namespace LendingSystem.Core
             if (application.DesiredReleaseDate.Date < DateTime.Today) throw new ArgumentException("Desired release date cannot be in the past.");
             if (products != null)
             {
-                products.ValidateApplication(application.LoanProduct, application.RequestedAmount, application.TermMonths);
-                var selected = products.GetProducts(true).First(product => product.Name == application.LoanProduct);
+                var selected = products.ValidateApplication(application.LoanProductId, application.RequestedAmount, application.TermMonths);
+                application.LoanProduct = selected.Name;
                 if (selected.CollateralRequired && String.IsNullOrWhiteSpace(application.CollateralNotes))
                     throw new ArgumentException("Enter the required collateral details.");
                 var allowedDocuments = selected.RequiredDocuments;
@@ -84,7 +87,7 @@ namespace LendingSystem.Core
             if (unverified.Count > 0)
                 throw new InvalidOperationException("Verify all submitted documents before release: " + String.Join(", ", unverified));
 
-            var product = products.GetProducts(false).FirstOrDefault(p => p.Name == application.LoanProduct);
+            var product = products.GetProducts(false).FirstOrDefault(p => p.Id == application.LoanProductId);
             if (product == null) throw new InvalidOperationException("The loan product could not be found.");
             if (product.RequiredDocuments.Any(name => !verification.ContainsKey(name) || verification[name] != "Verified"))
                 throw new InvalidOperationException("All required documents must be submitted and verified before release.");
