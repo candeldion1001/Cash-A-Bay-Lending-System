@@ -67,5 +67,14 @@ namespace LendingSystem.UI.Properties
                 resourceCulture = value;
             }
         }
+
+        internal static System.Drawing.Bitmap CashABayLogo
+        {
+            get
+            {
+                object obj = ResourceManager.GetObject("CashABayLogo", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
     }
 }

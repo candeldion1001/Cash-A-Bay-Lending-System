@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace LendingSystem.Core
 {
@@ -17,6 +18,12 @@ namespace LendingSystem.Core
         public bool IsArchived { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? ArchivedAt { get; set; }
+
+        public static string FormatFullName(string firstName, string middleName, string lastName)
+        {
+            return String.Join(" ", new[] { firstName, middleName, lastName }
+                .Where(part => !String.IsNullOrWhiteSpace(part)).Select(part => part.Trim()));
+        }
 
         public BorrowerProfile()
         {
