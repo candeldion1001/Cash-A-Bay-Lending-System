@@ -5,7 +5,7 @@ namespace LendingSystem.UI
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Panel brandPanel;
         private System.Windows.Forms.Panel signInPanel;
-        private System.Windows.Forms.Label brandNameLabel;
+        private BrandLogo brandLogo;
         private System.Windows.Forms.Label brandCaptionLabel;
         private System.Windows.Forms.Label brandDescriptionLabel;
         private System.Windows.Forms.Label titleLabel;
@@ -30,7 +30,7 @@ namespace LendingSystem.UI
             this.components = new System.ComponentModel.Container();
             this.brandPanel = new System.Windows.Forms.Panel();
             this.signInPanel = new System.Windows.Forms.Panel();
-            this.brandNameLabel = new System.Windows.Forms.Label();
+            this.brandLogo = new BrandLogo();
             this.brandCaptionLabel = new System.Windows.Forms.Label();
             this.brandDescriptionLabel = new System.Windows.Forms.Label();
             this.titleLabel = new System.Windows.Forms.Label();
@@ -48,7 +48,7 @@ namespace LendingSystem.UI
             this.SuspendLayout();
             // brandPanel
             this.brandPanel.BackColor = System.Drawing.Color.FromArgb(20, 42, 61);
-            this.brandPanel.Controls.Add(this.brandNameLabel);
+            this.brandPanel.Controls.Add(this.brandLogo);
             this.brandPanel.Controls.Add(this.brandCaptionLabel);
             this.brandPanel.Controls.Add(this.brandDescriptionLabel);
             this.brandPanel.Dock = System.Windows.Forms.DockStyle.Left;
@@ -74,33 +74,32 @@ namespace LendingSystem.UI
             this.signInPanel.Padding = new System.Windows.Forms.Padding(64, 70, 52, 40);
             this.signInPanel.Size = new System.Drawing.Size(640, 610);
             this.signInPanel.TabIndex = 1;
-            // brandNameLabel
-            this.brandNameLabel.AutoSize = true;
-            this.brandNameLabel.Font = new System.Drawing.Font("Segoe UI", 23F, System.Drawing.FontStyle.Bold);
-            this.brandNameLabel.ForeColor = System.Drawing.Color.White;
-            this.brandNameLabel.Location = new System.Drawing.Point(40, 130);
-            this.brandNameLabel.Name = "brandNameLabel";
-            this.brandNameLabel.Size = new System.Drawing.Size(200, 42);
-            this.brandNameLabel.TabIndex = 0;
-            this.brandNameLabel.Text = "CASH-A-BAY";
+            // brandLogo
+            this.brandLogo.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.brandLogo.Location = new System.Drawing.Point(39, 110);
+            this.brandLogo.Name = "brandLogo";
+            this.brandLogo.Size = new System.Drawing.Size(262, 262);
+            this.brandLogo.TabIndex = 0;
             // brandCaptionLabel
-            this.brandCaptionLabel.AutoSize = true;
+            this.brandCaptionLabel.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.brandCaptionLabel.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
-            this.brandCaptionLabel.ForeColor = System.Drawing.Color.FromArgb(190, 210, 223);
-            this.brandCaptionLabel.Location = new System.Drawing.Point(42, 182);
+            this.brandCaptionLabel.ForeColor = System.Drawing.Color.White;
+            this.brandCaptionLabel.Location = new System.Drawing.Point(10, 396);
             this.brandCaptionLabel.Name = "brandCaptionLabel";
-            this.brandCaptionLabel.Size = new System.Drawing.Size(190, 50);
+            this.brandCaptionLabel.Size = new System.Drawing.Size(320, 34);
             this.brandCaptionLabel.TabIndex = 1;
-            this.brandCaptionLabel.Text = "LENDING\r\nMANAGEMENT";
+            this.brandCaptionLabel.Text = "LENDING SYSTEM";
+            this.brandCaptionLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // brandDescriptionLabel
-            this.brandDescriptionLabel.AutoSize = true;
+            this.brandDescriptionLabel.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.brandDescriptionLabel.Font = new System.Drawing.Font("Segoe UI", 11F);
             this.brandDescriptionLabel.ForeColor = System.Drawing.Color.FromArgb(205, 220, 231);
-            this.brandDescriptionLabel.Location = new System.Drawing.Point(42, 270);
+            this.brandDescriptionLabel.Location = new System.Drawing.Point(10, 436);
             this.brandDescriptionLabel.Name = "brandDescriptionLabel";
-            this.brandDescriptionLabel.Size = new System.Drawing.Size(227, 40);
+            this.brandDescriptionLabel.Size = new System.Drawing.Size(320, 60);
             this.brandDescriptionLabel.TabIndex = 2;
             this.brandDescriptionLabel.Text = "A clear view of every\r\ncustomer, loan, and payment.";
+            this.brandDescriptionLabel.TextAlign = System.Drawing.ContentAlignment.TopCenter;
             // titleLabel
             this.titleLabel.AutoSize = true;
             this.titleLabel.Font = new System.Drawing.Font("Segoe UI", 24F, System.Drawing.FontStyle.Bold);

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Windows.Forms;
 using LendingSystem.Core;
 
@@ -14,8 +13,7 @@ namespace LendingSystem.UI
         {
             get
             {
-                return String.Join(" ", new[] { firstNameBox.Text, middleNameBox.Text, lastNameBox.Text }
-                    .Where(part => !String.IsNullOrWhiteSpace(part)).Select(part => part.Trim()));
+                return BorrowerProfile.FormatFullName(firstNameBox.Text, middleNameBox.Text, lastNameBox.Text);
             }
         }
 

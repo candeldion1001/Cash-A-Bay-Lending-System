@@ -114,6 +114,9 @@
     <Compile Include="LoanDisbursementForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="LoanCollectionManagementForm.cs"><SubType>Form</SubType></Compile>
     <Compile Include="StaffDialogs.cs" />
+    <Compile Include="BrandLogo.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
@@ -142,6 +145,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+    <None Include="Resources\CashABayLogo.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\LendingSystem.Core\LendingSystem.Core.csproj">

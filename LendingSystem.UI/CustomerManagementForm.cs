@@ -69,24 +69,26 @@ namespace LendingSystem.UI
 
         private void AddButton_Click(object sender, EventArgs e)
         {
-            using (var editor = new BorrowerEditorForm())
-                if (editor.ShowDialog(this) == DialogResult.OK)
-                {
-                    try { borrowers.Save(editor.Borrower); LoadBorrowers(); }
-                    catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not save borrower", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-                }
+            ShowBorrowerEditor(null);
         }
 
         private void EditButton_Click(object sender, EventArgs e)
         {
             var selected = SelectedBorrower();
-            if (selected == null) return;
-            using (var editor = new BorrowerEditorForm(selected))
-                if (editor.ShowDialog(this) == DialogResult.OK)
-                {
-                    try { borrowers.Save(editor.Borrower); LoadBorrowers(); }
-                    catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not save borrower", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-                }
+            if (selected != null) ShowBorrowerEditor(selected);
+        }
+
+        private void ShowBorrowerEditor(BorrowerProfile borrower)
+        {
+            using (var editor = new BorrowerEditorForm(borrowers, borrower))
+            {
+                if (editor.ShowDialog(this) != DialogResult.OK) return;
+            }
+            try { LoadBorrowers(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Borrower saved, but refresh failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void ArchiveButton_Click(object sender, EventArgs e)
