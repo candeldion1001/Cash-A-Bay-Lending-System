@@ -1,0 +1,7 @@
+The Cash-A-Bay Lending System is a Windows-based desktop application designed to streamline and automate the daily operations of lending businesses. 
+Developed using C# and Windows Forms, the system aims to provide a centralized platform for managing borrower information, processing loan transactions, monitoring repayments, and maintaining financial records. 
+It seeks to minimize manual paperwork, reduce errors in financial computations, and improve the overall efficiency of lending operations.
+
+The system is designed to help lending personnel track outstanding balances, manage payment schedules, and monitor loan statuses through an organized and user-friendly interface. 
+By integrating digital record management and database storage, Cash-A-Bay aims to ensure accurate, consistent, and accessible financial information. 
+Ultimately, the project seeks to promote transparency, accountability, and better financial management while providing a more convenient and reliable lending experience for both lenders and borrowers.
